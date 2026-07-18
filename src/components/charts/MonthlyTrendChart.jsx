@@ -29,6 +29,9 @@ function MonthlyTrendChart({ data }) {
                   borderRadius: "16px",
                   color: "#e2e8f0",
                 }}
+                cursor={{ stroke: "rgba(167, 139, 250, 0.45)", strokeWidth: 2 }}
+                itemStyle={{ color: "#a78bfa" }}
+                labelStyle={{ color: "#f8fafc" }}
               />
               <Line
                 dataKey="balanceChange"

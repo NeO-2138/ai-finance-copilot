@@ -19,6 +19,23 @@ function SpendingByCategoryChart({ data }) {
         <div className="h-72">
           <ResponsiveContainer height="100%" width="100%">
             <BarChart data={data}>
+              <defs>
+                <filter
+                  height="180%"
+                  id="spending-category-glow"
+                  width="180%"
+                  x="-40%"
+                  y="-40%"
+                >
+                  <feDropShadow
+                    dx="0"
+                    dy="0"
+                    floodColor="#34d399"
+                    floodOpacity="0.85"
+                    stdDeviation="5"
+                  />
+                </filter>
+              </defs>
               <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
               <XAxis dataKey="category" stroke="#94a3b8" />
               <YAxis stroke="#94a3b8" />
@@ -29,8 +46,21 @@ function SpendingByCategoryChart({ data }) {
                   borderRadius: "16px",
                   color: "#e2e8f0",
                 }}
+                cursor={false}
+                itemStyle={{ color: "#34d399" }}
+                labelStyle={{ color: "#f8fafc" }}
               />
-              <Bar dataKey="amount" fill="#34d399" radius={[10, 10, 0, 0]} />
+              <Bar
+                activeBar={{
+                  filter: "url(#spending-category-glow)",
+                  fill: "#34d399",
+                  stroke: "#bbf7d0",
+                  strokeWidth: 2,
+                }}
+                dataKey="amount"
+                fill="#34d399"
+                radius={[10, 10, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>
