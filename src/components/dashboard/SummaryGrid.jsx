@@ -1,7 +1,7 @@
-import { summaryCards } from "../../data/dashboardData";
+import { summaryCards as fallbackSummaryCards } from "../../data/dashboardData";
 import SummaryCard from "./SummaryCard";
 
-function SummaryGrid() {
+function SummaryGrid({ summaryCards = fallbackSummaryCards }) {
   return (
     <section
       aria-label="Monthly finance summary"

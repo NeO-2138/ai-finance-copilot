@@ -1,7 +1,10 @@
-import { budgetCategories } from "../../data/dashboardData";
+import { budgetCategories as fallbackBudgetCategories } from "../../data/dashboardData";
 import BudgetProgress from "./BudgetProgress";
 
-function BudgetProgressPanel() {
+function BudgetProgressPanel({
+  budgetCategories = fallbackBudgetCategories,
+  onDeleteCategory,
+}) {
   return (
     <section
       id="budgets"
@@ -11,11 +14,24 @@ function BudgetProgressPanel() {
       <p className="mt-2 text-sm text-slate-400">
         Watch categories before they go over the limit.
       </p>
-      <div className="mt-5 space-y-3">
-        {budgetCategories.map((category) => (
-          <BudgetProgress key={category.name} {...category} />
-        ))}
-      </div>
+      {budgetCategories.length > 0 ? (
+        <div className="mt-5 space-y-3">
+          {budgetCategories.map((category) => (
+            <BudgetProgress
+              key={category.id ?? category.name}
+              onDeleteCategory={onDeleteCategory}
+              {...category}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="mt-5 rounded-2xl border border-dashed border-white/10 bg-slate-900/50 p-6 text-center">
+          <p className="font-medium text-white">No budget categories yet</p>
+          <p className="mt-2 text-sm text-slate-400">
+            Add your first category limit to start tracking progress.
+          </p>
+        </div>
+      )}
     </section>
   );
 }

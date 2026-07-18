@@ -1,215 +1,103 @@
 # Budget Buddy Project Status
 
-Inspection date: 2026-07-17
+Inspection date: 2026-07-19
 
 ## Product goal
 
-Budget Buddy is intended to become an AI-powered personal budgeting application that helps users track income, expenses, budgets, savings goals, charts, and AI-generated spending insights. The app should feel like a friendly finance coach, while clearly avoiding licensed financial-adviser claims.
+Budget Buddy is an AI-powered personal budgeting application that helps users track income, expenses, budgets, savings patterns, and AI-assisted money insights.
+
+The product should feel like a friendly finance coach, while clearly avoiding licensed financial-adviser claims.
+
+## Current status
+
+Budget Buddy is now a working local MVP frontend with Supabase foundations and an optional OpenAI insight path.
+
+The app can:
+
+- Show a branded dashboard shell
+- Track transactions locally
+- Add, edit, delete, search, filter, and sort transactions
+- Import transactions from CSV
+- Track budget categories locally
+- Track savings goals locally
+- Persist local demo data in the browser
+- Calculate dashboard totals from transaction data
+- Show charts for spending, income vs expenses, trends, and budget progress
+- Generate rule-based insight cards from transactions and budgets
+- Call an optional Supabase Edge Function for OpenAI-generated insight summaries
+- Scaffold Supabase auth, profile sync, transaction sync, budget sync, database tables, and RLS policies
 
 ## Current technology stack
 
-Based on the current project files, the app is a very early React/Vite frontend.
-
 - Frontend: React, Vite, JavaScript
-- Styling: Tailwind CSS through `@tailwindcss/vite`
-- Linting: ESLint
-- Package manager: npm
-- Backend/database: not implemented yet
-- Authentication: not implemented yet
-- AI integration: not implemented yet
-- Deployment target: not configured in this repository yet
+- Styling: Tailwind CSS
+- Auth/database foundation: Supabase
+- Charts: Recharts
+- CSV parsing: Papa Parse
+- AI integration path: Supabase Edge Function calling OpenAI Responses API
+- Validation: ESLint and Vite production build
 
-## Existing folder structure
+## Completed MVP features
 
-```text
-ai-finance-copilot/
-├── public/
-│   ├── favicon.svg
-│   └── icons.svg
-├── src/
-│   ├── assets/
-│   │   ├── hero.png
-│   │   ├── react.svg
-│   │   └── vite.svg
-│   ├── components/
-│   │   ├── charts
-│   │   ├── layout
-│   │   └── ui
-│   ├── features/
-│   ├── hooks/
-│   ├── lib/
-│   ├── pages/
-│   ├── services/
-│   ├── styles/
-│   ├── App.css
-│   ├── App.jsx
-│   ├── index.css
-│   └── main.jsx
-├── .gitignore
-├── eslint.config.js
-├── index.html
-├── package-lock.json
-├── package.json
-├── README.md
-└── vite.config.js
-```
+- Budget Buddy branding and responsive app shell
+- Dashboard, Transactions, Budgets, Insights, and Account pages
+- Supabase auth foundation with session status and sign out
+- Protected-feature prompts for signed-out users
+- Account profile section and profile preference sync
+- Supabase schema with user-owned tables and Row Level Security
+- Transaction form
+- Transaction edit and delete actions
+- Transaction search, filters, and sorting
+- CSV transaction import
+- Budget category add/update controls
+- Local budget and transaction persistence
+- Dashboard summary calculations
+- Financial charts
+- Rule-based insight engine
+- Optional OpenAI insight Edge Function
+- Savings goals page with local progress tracking
+- Public README rewritten for the actual project
 
-Important note: `src/components/charts`, `src/components/layout`, and `src/components/ui` currently appear to be empty files, not directories. They should probably be converted into real folders before adding chart, layout, or reusable UI components.
+## Not done yet
 
-## Completed features
+- Production deployment
+- Full browser QA
+- Dedicated automated tests
+- Supabase sync for savings goals
+- Stronger loading, empty, and error states across every sync action
+- Supabase Edge Function deployment verification
+- Chart code-splitting to reduce bundle size
+- More complete responsive polish
 
-- Basic Vite React app starts from `src/main.jsx`.
-- Basic `App.jsx` renders a centered title: "AI Finance Copilot".
-- Tailwind CSS is connected through `src/index.css` and `vite.config.js`.
-- ESLint script exists and currently passes.
-- Production build script exists and currently passes.
+## Security model
 
-## Partially completed features
+- Supabase Row Level Security policies scope rows to `auth.uid()`.
+- Frontend code uses only publishable Supabase configuration.
+- OpenAI calls are routed through a Supabase Edge Function so the API key remains server-side.
+- AI is used for explanation and coaching only; financial calculations remain deterministic app logic.
+- `.env.local` and real secrets should never be committed.
 
-- Project structure has placeholder areas for future features, hooks, services, pages, and styles.
-- Tailwind is installed and imported, but there is no finished design system or component library yet.
-- `src/App.css` still contains starter Vite styling and does not appear to be used by `App.jsx`.
+## Validation status
 
-## Missing MVP features
+Most recent validation:
 
-- Authentication: sign up, sign in, sign out, protected pages, user profile, secure sessions.
-- Dashboard: income, expenses, remaining budget, savings, projections, recent transactions, warnings, AI summary.
-- Transactions: add, edit, delete, categories, date, description, search, filter, sort, CSV import.
-- Budgets: monthly budgets, category limits, progress, remaining amount, overspending warnings.
-- Charts: spending by category, income vs expenses, monthly trends, budget vs actual.
-- AI insights: unusual spending detection, overspending patterns, projections, suggestions, disclaimer.
-- Database tables and Row Level Security policies.
-- Loading, empty, error, and confirmation states.
-- Responsive navigation and real app pages.
-- Tests beyond lint/build validation.
+- `npm run lint` passed
+- `npm run build` passed
 
-## Current bugs
+Known warning:
 
-- The app currently shows "AI Finance Copilot" instead of the product name "Budget Buddy".
-- `src/components/charts`, `src/components/layout`, and `src/components/ui` are files instead of folders, which will cause confusion or errors when adding components inside them.
-- The project is not yet a working budgeting app; it is still a starter screen.
+- The production bundle is currently larger than 500 kB because charting dependencies are bundled into the main app. This is not a build failure. A future optimization can code-split the Insights page.
 
-## Technical debt
+## Git status summary
 
-- README is still the default React + Vite template documentation.
-- `src/App.css` appears to be unused starter CSS.
-- Empty placeholder source folders do not yet contain feature code.
-- No routing structure exists yet.
-- No shared layout, navigation, or reusable UI components exist yet.
-- No data model or service layer exists yet.
-- No documented environment setup exists yet.
+The local `main` branch is ahead of `origin/main` with Budget Buddy MVP commits.
 
-## Security risks
+No push has been performed in this thread.
 
-- No authentication or authorization exists yet.
-- No Supabase Row Level Security policies exist yet.
-- No database schema exists yet.
-- No validation exists for financial inputs because transaction and budget forms do not exist yet.
-- No backend boundary exists yet for protecting AI or database secrets.
-- No environment variable example file exists to guide safe setup.
+## Recommended next tasks
 
-No secret values were found or inspected.
-
-## Installed dependencies
-
-Runtime dependencies:
-
-- `@tailwindcss/vite`
-- `react`
-- `react-dom`
-- `tailwindcss`
-
-Development dependencies:
-
-- `@eslint/js`
-- `@types/react`
-- `@types/react-dom`
-- `@vitejs/plugin-react`
-- `eslint`
-- `eslint-plugin-react-hooks`
-- `eslint-plugin-react-refresh`
-- `globals`
-- `vite`
-
-## Potentially unnecessary dependencies
-
-- `@types/react` and `@types/react-dom` are normally most useful in TypeScript projects. This project currently uses JavaScript, so they may not be needed unless TypeScript is planned soon.
-- Default Vite assets such as `src/assets/react.svg`, `src/assets/vite.svg`, and starter CSS may be removable later once the real Budget Buddy UI is built.
-
-## Required environment variable names
-
-No environment variables are currently referenced in the code.
-
-Likely future variables, when Supabase and AI are added:
-
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
-- Server-only AI key, such as `OPENAI_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY`
-
-Do not expose service-role Supabase keys or private AI API keys in frontend code.
-
-## Authentication status
-
-Authentication is not implemented.
-
-There is currently no Supabase client, auth context, sign-in page, sign-up page, protected route handling, or user profile feature.
-
-## Database status
-
-Database integration is not implemented.
-
-There are currently no Supabase migrations, SQL schema files, table definitions, Row Level Security policies, or database service functions in the project.
-
-## AI integration status
-
-AI integration is not implemented.
-
-There is currently no Vercel AI SDK setup, model provider configuration, prompt handling, structured JSON validation, or AI insight UI.
-
-## Testing status
-
-Current validation:
-
-- `npm run lint` passed.
-- `npm run build` passed.
-
-No dedicated unit, integration, or end-to-end test framework is currently configured.
-
-## Git status
-
-Current branch:
-
-- `main`, tracking `origin/main`
-
-Current working tree status at inspection time:
-
-```text
- M package-lock.json
- M package.json
- M src/App.jsx
- M src/index.css
- M vite.config.js
-?? src/components/
-```
-
-There is one visible commit in recent history:
-
-```text
-eb672d0 Initial project setup
-```
-
-Important: these uncommitted changes should be preserved. Do not reset or overwrite them without approval.
-
-## Deployment status
-
-No deployment configuration was found in the inspected files.
-
-The app can be built with Vite, but there is no visible Vercel project configuration, deployment documentation, or production environment setup yet.
-
-## Recommended next five tasks
-
-1. Rename the visible app branding from "AI Finance Copilot" to "Budget Buddy" and create a simple landing/dashboard shell.
-2. Fix the component structure by converting `src/components/charts`, `src/components/layout`, and `src/components/ui` into real folders.
-3. Update `README.md` with Budget Buddy setup instructions, scripts, and safe environment variable names.
-4. Add Supabase setup foundation: client configuration, auth context, sign-in/sign-up pages, and protected route pattern.
-5. Design the initial database schema for profiles, transactions, categories, and budgets with Row Level Security policies before building data features.
+1. Sync savings goals with Supabase.
+2. Improve loading and error states around Supabase sync.
+3. Add component and interaction tests.
+4. Prepare deployment settings and production environment documentation.
+5. Run browser QA before production deployment.

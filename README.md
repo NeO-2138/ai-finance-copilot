@@ -1,210 +1,157 @@
 # Budget Buddy
 
-Budget Buddy is an AI-powered personal budgeting application.
+Budget Buddy is an AI-powered personal budgeting web app for tracking income, expenses, monthly budgets, and spending patterns.
 
-The goal is to help users understand where their money is going, track income and expenses, manage monthly budgets, monitor spending limits, and receive friendly AI-generated budgeting suggestions.
+It is built as a student SaaS/hackathon-style project with a friendly finance-coach feel. The app calculates money totals with normal deterministic code first, then uses AI only to explain patterns and suggest next steps.
 
-Budget Buddy should feel like a calm personal finance coach. It should not present itself as a licensed financial adviser.
+> Budget Buddy provides budgeting suggestions and educational insights only. It is not a licensed financial adviser.
 
-## Current project status
+## What the app does now
 
-This project is currently in the early setup stage.
-
-Already available:
-
-- React app created with Vite
-- Tailwind CSS connected
-- ESLint configured
-- Basic Budget Buddy branding on the starter screen
-- Initial source folders for future components
-
-Not implemented yet:
-
-- Authentication
-- Supabase database
-- Transactions
-- Budgets
-- Charts
-- CSV import
-- AI insights
-- Deployment configuration
-
-For a more detailed inspection, see [PROJECT_STATUS.md](./PROJECT_STATUS.md).
+- Dashboard summary cards for income, expenses, remaining budget, and estimated savings
+- Local transaction tracking with add, edit, delete, search, filter, sort, and CSV import
+- Local budget category controls with spending progress
+- Local browser persistence so demo data survives refreshes
+- Supabase authentication foundation
+- Supabase database schema with Row Level Security policies
+- Supabase sync services for profiles, transactions, and budgets
+- Account profile preferences
+- Local savings goal tracking with progress summaries
+- Spending charts powered by Recharts
+- Rule-based financial insights calculated from real transaction and budget data
+- Optional Supabase Edge Function path for OpenAI-generated insight summaries
 
 ## Tech stack
-
-Current stack:
 
 - React
 - Vite
 - JavaScript
 - Tailwind CSS
+- Supabase
+- Recharts
+- Papa Parse
 - ESLint
 - npm
-
-Planned MVP stack:
-
-- Supabase Authentication
-- Supabase PostgreSQL database
-- Supabase Row Level Security
-- Papa Parse for CSV imports
-- Recharts for charts
-- Vercel AI SDK with a suitable AI model
-- Vercel for deployment
-
-## Getting started
-
-### 1. Install dependencies
-
-```bash
-npm install
-```
-
-### 2. Start the development server
-
-```bash
-npm run dev
-```
-
-Vite will print a local development URL in the terminal, usually similar to:
-
-```text
-http://localhost:5173/
-```
-
-Open that URL in your browser to view the app.
-
-## Available scripts
-
-```bash
-npm run dev
-```
-
-Starts the local development server.
-
-```bash
-npm run build
-```
-
-Creates a production build in the `dist/` folder.
-
-```bash
-npm run lint
-```
-
-Runs ESLint to check the code for common problems.
-
-```bash
-npm run preview
-```
-
-Serves the production build locally after running `npm run build`.
 
 ## Project structure
 
 ```text
 src/
-├── assets/
 ├── components/
+│   ├── auth/
+│   ├── budgets/
 │   ├── charts/
+│   ├── dashboard/
+│   ├── insights/
 │   ├── layout/
-│   └── ui/
-├── features/
+│   ├── profile/
+│   └── transactions/
+├── data/
 ├── hooks/
 ├── lib/
 ├── pages/
 ├── services/
-├── styles/
+├── utils/
 ├── App.jsx
 ├── index.css
 └── main.jsx
+
+supabase/
+├── functions/
+│   └── generate-insights/
+├── schema.sql
+└── README.md
 ```
 
-Expected purpose of the main folders:
+## Getting started
 
-- `components/`: reusable visual components
-- `components/ui/`: small shared UI parts such as buttons, cards, and inputs
-- `components/layout/`: page layout pieces such as navbars and app shells
-- `components/charts/`: chart components for spending and budget views
-- `features/`: larger feature areas such as transactions, budgets, and insights
-- `hooks/`: reusable React hooks
-- `lib/`: setup code for libraries, such as Supabase or AI clients
-- `pages/`: route-level screens
-- `services/`: functions that communicate with APIs or the database
-- `styles/`: shared styling files
+Install dependencies:
 
-## Environment variables
+```bash
+npm install
+```
 
-No environment variables are required yet.
+Run the development server:
 
-When Supabase and AI features are added, the project will likely need variables such as:
+```bash
+npm run dev
+```
+
+Build for production:
+
+```bash
+npm run build
+```
+
+Run linting:
+
+```bash
+npm run lint
+```
+
+## Environment setup
+
+Copy `.env.example` to `.env.local`:
+
+```bash
+cp .env.example .env.local
+```
+
+Fill in the Supabase browser-safe values:
 
 ```text
-VITE_SUPABASE_URL
-VITE_SUPABASE_ANON_KEY
-OPENAI_API_KEY
-GOOGLE_GENERATIVE_AI_API_KEY
+VITE_SUPABASE_URL=
+VITE_SUPABASE_PUBLISHABLE_KEY=
 ```
 
-Important security rules:
+For OpenAI insights, keep the OpenAI key server-side. Do not expose it with a `VITE_` prefix.
 
-- Do not commit `.env` files.
-- Do not put private AI API keys directly in browser code.
-- Do not expose a Supabase service-role key in frontend code.
-- Only use `VITE_` variables for values that are safe to expose to the browser.
+When using Supabase Edge Functions, set it as a Supabase secret:
 
-## MVP feature plan
+```bash
+supabase secrets set OPENAI_API_KEY=your_key_here
+supabase functions deploy generate-insights
+```
 
-The first production-quality version should focus on:
+## Database setup
 
-1. Authentication
-2. Dashboard
-3. Transactions
-4. CSV import
-5. Budgets
-6. Charts
-7. AI insights
-8. Supabase database security
-9. Deployment
+The database foundation is in [supabase/schema.sql](./supabase/schema.sql).
 
-Future features such as receipt scanning, bank API connections, shared household budgets, and subscription detection should wait until the MVP is stable.
+It includes:
 
-## Financial and AI safety
+- `profiles`
+- `categories`
+- `transactions`
+- `budgets`
+- `budget_categories`
+- Row Level Security policies that scope data to the signed-in user
 
-Budget Buddy should calculate financial totals with normal application code, not AI.
+## CSV import format
 
-Use code for:
+The transaction importer expects these columns:
 
-- Total income
-- Total expenses
-- Remaining budget
-- Category totals
-- Budget progress
-- End-of-month estimates
+```text
+type,description,category,amount,date
+expense,Groceries,Food,74.50,2026-07-15
+income,Part-time job,Income,850,2026-07-16
+```
 
-AI can explain patterns and suggest improvements, but it should not be the source of truth for financial calculations.
+## Security notes
 
-AI-generated insights must be clearly labelled as suggestions, not professional financial advice.
+- Never commit `.env.local` or real secret values.
+- Never put a Supabase service-role key in frontend code.
+- Never put an OpenAI API key in frontend code.
+- Financial totals are calculated by app code, not guessed by AI.
+- AI output is treated as coaching text, not the source of truth.
 
-## Beginner notes
+## Current roadmap
 
-If you are new to React:
+1. Add stronger loading and error states for Supabase sync.
+2. Add form validation polish and confirmation states.
+3. Sync savings goals with Supabase.
+4. Add more component and interaction tests.
+5. Prepare production deployment.
 
-- `src/main.jsx` starts the React app.
-- `src/App.jsx` contains the main app component.
-- `src/index.css` imports Tailwind CSS.
-- `package.json` lists scripts and installed packages.
-- `vite.config.js` configures Vite and plugins.
+## License
 
-Think of React components as reusable building blocks. Budget Buddy will eventually be made from many small components, such as transaction forms, budget cards, chart panels, and dashboard summaries.
-
-## Recommended next task
-
-Build a simple Budget Buddy app shell with:
-
-- A friendly landing/dashboard layout
-- A header
-- Placeholder dashboard cards
-- A responsive page structure
-
-This gives the project a real visual foundation before adding authentication and database features.
+This project is currently private and does not include an open-source license yet.
