@@ -85,7 +85,7 @@ Deno.serve(async (request) => {
         },
       ],
       max_output_tokens: 320,
-      model: "gpt-5.6-sol",
+      model: "gpt-5.6-luna",
       reasoning: {
         effort: "low",
       },
