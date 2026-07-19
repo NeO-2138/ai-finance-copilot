@@ -36,7 +36,7 @@ function DashboardPage() {
 
       <aside className="space-y-6">
         <BudgetProgressPanel budgetCategories={budgetCategories} />
-        <AiInsightPreview insights={insights} />
+        <AiInsightPreview insights={insights} layout="compact" />
       </aside>
     </main>
   );
