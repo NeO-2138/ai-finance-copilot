@@ -20,9 +20,12 @@ It is built as a student SaaS/hackathon-style project with a friendly finance-co
 - Subscription tracking with renewal reminders
 - Spending charts powered by Recharts
 - Rule-based financial insights calculated from real transaction and budget data
-- Optional Supabase Edge Function path for OpenAI-generated insight summaries
+- Optional Supabase Edge Function path for OpenAI-generated insight summaries (fallback)
+- "Ask Budget Buddy" free-text question box on the Insights page, answered by a FastAPI backend that pulls your real Supabase data and calls Azure AI Foundry (primary AI path - see `backend/README.md`)
 
 ## Tech stack
+
+Frontend:
 
 - React
 - Vite
@@ -34,6 +37,12 @@ It is built as a student SaaS/hackathon-style project with a friendly finance-co
 - Vitest
 - ESLint
 - npm
+
+Backend (`backend/`):
+
+- FastAPI (Python)
+- Azure AI Foundry (`azure-ai-inference` SDK)
+- Supabase (RLS-scoped queries, no service-role key)
 
 ## Project structure
 
@@ -67,6 +76,20 @@ supabase/
 ├── functions/
 │   └── generate-insights/
 ├── schema.sql
+└── README.md
+
+backend/
+├── app/
+│   ├── routers/
+│   │   └── insights.py
+│   ├── auth.py
+│   ├── azure_ai.py
+│   ├── config.py
+│   ├── finance.py
+│   ├── main.py
+│   └── supabase_data.py
+├── requirements.txt
+├── Dockerfile
 └── README.md
 ```
 
@@ -102,6 +125,23 @@ Run tests:
 npm test
 ```
 
+## Backend setup (Azure AI Foundry)
+
+The "Ask Budget Buddy" question box needs the FastAPI backend running.
+See [backend/README.md](./backend/README.md) for full setup, including
+how to create an Azure AI Foundry project if you don't have one yet.
+Quick start:
+
+```bash
+cd backend
+pip install -r requirements.txt
+cp .env.example .env   # fill in Supabase + Azure AI Foundry values
+uvicorn app.main:app --reload --port 8000
+```
+
+Then set `VITE_BACKEND_URL=http://localhost:8000` in the frontend's
+`.env.local` (see below).
+
 ## Mobile install
 
 Budget Buddy now has basic PWA support. After deployment, users can open it on a phone and add it to their home screen.
@@ -116,14 +156,16 @@ Copy `.env.example` to `.env.local`:
 cp .env.example .env.local
 ```
 
-Fill in the Supabase browser-safe values:
+Fill in the Supabase browser-safe values, and the backend URL if you're
+running the FastAPI backend:
 
 ```text
 VITE_SUPABASE_URL=
 VITE_SUPABASE_PUBLISHABLE_KEY=
+VITE_BACKEND_URL=http://localhost:8000
 ```
 
-For OpenAI insights, keep the OpenAI key server-side. Do not expose it with a `VITE_` prefix.
+For OpenAI insights (fallback path), keep the OpenAI key server-side. Do not expose it with a `VITE_` prefix.
 
 When using Supabase Edge Functions, set it as a Supabase secret:
 
@@ -158,19 +200,21 @@ income,Part-time job,Income,850,2026-07-16
 
 ## Security notes
 
-- Never commit `.env.local` or real secret values.
-- Never put a Supabase service-role key in frontend code.
-- Never put an OpenAI API key in frontend code.
+- Never commit `.env.local`, `backend/.env`, or real secret values.
+- Never put a Supabase service-role key in frontend code (the backend doesn't use one either - it forwards the user's own access token instead).
+- Never put an OpenAI or Azure AI Foundry API key in frontend code. The frontend only ever calls our own backend or Supabase Edge Function, never an AI provider directly.
 - Financial totals are calculated by app code, not guessed by AI.
 - AI output is treated as coaching text, not the source of truth.
 
 ## Current roadmap
 
-1. Add stronger loading and error states for Supabase sync.
-2. Add form validation polish and confirmation states.
-3. Add more component and interaction tests.
-4. Apply the updated schema (new `savings_goals` table) to the live Supabase project.
-5. Prepare production deployment.
+1. Install backend dependencies and confirm `uvicorn` boots locally (untested end to end so far - see `PROJECT_STATUS.md`).
+2. Create an Azure AI Foundry project and fill in `backend/.env`.
+3. Add stronger loading and error states for Supabase sync.
+4. Add form validation polish and confirmation states.
+5. Add more component and interaction tests (frontend and backend).
+6. Apply the updated schema (new `savings_goals` table) to the live Supabase project.
+7. Prepare production deployment for both frontend (Vercel) and backend (Azure App Service / Container Apps / Railway).
 
 ## License
 

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import AiInsightPreview from "../components/insights/AiInsightPreview";
+import AskBudgetBuddy from "../components/insights/AskBudgetBuddy";
 import {
   budgetCategories as initialBudgetCategories,
   recentTransactions,
@@ -7,6 +8,10 @@ import {
 import useLocalStorageState from "../hooks/useLocalStorageState";
 import { isSupabaseConfigured } from "../lib/supabaseClient";
 import { generateAiInsightSummary } from "../services/aiInsightsService";
+import {
+  askBudgetAssistant,
+  isBudgetAssistantConfigured,
+} from "../services/budgetAssistantService";
 import {
   createBudgetActualData,
   createIncomeExpenseData,
@@ -59,11 +64,24 @@ function InsightsPage({ authSession }) {
     ? "Connect Supabase first, then deploy the generate-insights Edge Function."
     : "Sign in to generate an AI summary for your saved budget data.";
 
+  const canAskBudgetBuddy =
+    isBudgetAssistantConfigured && Boolean(authSession?.session?.access_token);
+  const askDisabledReason = !isBudgetAssistantConfigured
+    ? "Set VITE_BACKEND_URL and deploy the backend to enable this."
+    : "Sign in to ask Budget Buddy about your real transactions and budgets.";
+
   function handleGenerateAiSummary() {
     return generateAiInsightSummary({
       budgetCategories,
       ruleInsights: insights,
       transactions,
+    });
+  }
+
+  function handleAskBudgetBuddy(question) {
+    return askBudgetAssistant({
+      accessToken: authSession?.session?.access_token,
+      question,
     });
   }
 
@@ -106,6 +124,11 @@ function InsightsPage({ authSession }) {
           disabledReason={disabledReason}
           insights={insights}
           onGenerateAiSummary={handleGenerateAiSummary}
+        />
+        <AskBudgetBuddy
+          canAsk={canAskBudgetBuddy}
+          disabledReason={askDisabledReason}
+          onAskQuestion={handleAskBudgetBuddy}
         />
       </div>
     </main>
