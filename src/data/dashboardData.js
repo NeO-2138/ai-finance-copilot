@@ -3,6 +3,7 @@ export const navigationItems = [
   { label: "Transactions", value: "transactions" },
   { label: "Budgets", value: "budgets" },
   { label: "Savings", value: "savings" },
+  { label: "Subscriptions", value: "subscriptions" },
   { label: "Insights", value: "insights" },
   { label: "Account", value: "auth" },
 ];
@@ -97,5 +98,28 @@ export const savingsGoals = [
     name: "New laptop",
     targetAmount: 900,
     targetDate: "2026-12-15",
+  },
+];
+
+export const subscriptions = [
+  {
+    amount: 15.99,
+    billingCycle: "monthly",
+    category: "Entertainment",
+    id: "subscription-streaming",
+    name: "StreamFlix",
+    nextPaymentDate: "2026-07-22",
+    reminderDaysBefore: 3,
+    status: "active",
+  },
+  {
+    amount: 9.99,
+    billingCycle: "monthly",
+    category: "Music",
+    id: "subscription-music",
+    name: "Daily Beats",
+    nextPaymentDate: "2026-07-28",
+    reminderDaysBefore: 7,
+    status: "active",
   },
 ];

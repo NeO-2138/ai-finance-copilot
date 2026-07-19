@@ -6,6 +6,7 @@ import BudgetsPage from "./pages/BudgetsPage";
 import DashboardPage from "./pages/DashboardPage";
 import InsightsPage from "./pages/InsightsPage";
 import SavingsPage from "./pages/SavingsPage";
+import SubscriptionsPage from "./pages/SubscriptionsPage";
 import TransactionsPage from "./pages/TransactionsPage";
 
 const pageComponents = {
@@ -13,6 +14,7 @@ const pageComponents = {
   transactions: TransactionsPage,
   budgets: BudgetsPage,
   savings: SavingsPage,
+  subscriptions: SubscriptionsPage,
   insights: InsightsPage,
   auth: AuthPage,
 };
