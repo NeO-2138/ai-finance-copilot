@@ -25,7 +25,7 @@ The app can:
 - Show charts for spending, income vs expenses, trends, and budget progress
 - Generate rule-based insight cards from transactions and budgets
 - Call an optional Supabase Edge Function for OpenAI-generated insight summaries
-- Scaffold Supabase auth, profile sync, transaction sync, budget sync, database tables, and RLS policies
+- Scaffold Supabase auth, profile sync, transaction sync, budget sync, savings goal sync, database tables, and RLS policies
 
 ## Current technology stack
 
@@ -56,6 +56,7 @@ The app can:
 - Rule-based insight engine
 - Optional OpenAI insight Edge Function
 - Savings goals page with local progress tracking
+- Supabase sync for savings goals (fetch/create/delete, RLS-scoped `savings_goals` table)
 - Public README rewritten for the actual project
 
 ## Not done yet
@@ -63,7 +64,6 @@ The app can:
 - Production deployment
 - Full browser QA
 - Dedicated automated tests
-- Supabase sync for savings goals
 - Stronger loading, empty, and error states across every sync action
 - Supabase Edge Function deployment verification
 - Chart code-splitting to reduce bundle size
@@ -96,8 +96,8 @@ No push has been performed in this thread.
 
 ## Recommended next tasks
 
-1. Sync savings goals with Supabase.
-2. Improve loading and error states around Supabase sync.
-3. Add component and interaction tests.
-4. Prepare deployment settings and production environment documentation.
-5. Run browser QA before production deployment.
+1. Improve loading and error states around Supabase sync.
+2. Add component and interaction tests.
+3. Prepare deployment settings and production environment documentation.
+4. Run browser QA before production deployment.
+5. Apply the updated `supabase/schema.sql` (new `savings_goals` table) to the live Supabase project.
