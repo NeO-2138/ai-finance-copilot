@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Select from "../ui/Select";
 import useLocalStorageState from "../../hooks/useLocalStorageState";
 import {
   fetchSupabaseProfile,
@@ -113,17 +114,12 @@ function ProfileCard({ isSupabaseConfigured, user }) {
           <span className="text-sm font-medium text-slate-300">
             Preferred currency
           </span>
-          <select
-            className="mt-2 w-full rounded-2xl border border-white/10 bg-slate-900/70 px-4 py-3 text-white outline-none transition focus:border-sky-300/70"
+          <Select
+            accent="sky"
             onChange={(event) => setPreferredCurrency(event.target.value)}
+            options={currencies}
             value={preferredCurrency}
-          >
-            {currencies.map((currency) => (
-              <option key={currency} value={currency}>
-                {currency}
-              </option>
-            ))}
-          </select>
+          />
         </label>
 
         <div className="rounded-2xl border border-white/10 bg-slate-900/60 p-4 text-sm text-slate-300">

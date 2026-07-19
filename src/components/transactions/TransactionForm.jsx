@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Select from "../ui/Select";
 
 const transactionTypes = [
   { label: "Expense", value: "expense" },
@@ -188,18 +189,13 @@ function TransactionForm({
 
         <label className="block">
           <span className="text-sm font-medium text-slate-300">Category</span>
-          <select
-            className="mt-2 w-full rounded-2xl border border-white/10 bg-slate-900/70 px-4 py-3 text-white outline-none transition focus:border-emerald-300/70"
+          <Select
+            accent="emerald"
             name="category"
             onChange={handleChange}
+            options={categories}
             value={formValues.category}
-          >
-            {categories.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
-          </select>
+          />
         </label>
 
         {error ? (

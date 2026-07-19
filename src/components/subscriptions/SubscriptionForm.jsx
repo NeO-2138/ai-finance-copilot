@@ -1,4 +1,11 @@
 import { useState } from "react";
+import Select from "../ui/Select";
+
+const billingCycleOptions = [
+  { label: "Weekly", value: "weekly" },
+  { label: "Monthly", value: "monthly" },
+  { label: "Yearly", value: "yearly" },
+];
 
 const initialFormValues = {
   amount: "",
@@ -104,16 +111,13 @@ function SubscriptionForm({ onAddSubscription }) {
 
           <label className="block">
             <span className="text-sm font-medium text-slate-300">Cycle</span>
-            <select
-              className="mt-2 w-full rounded-2xl border border-white/10 bg-slate-900/70 px-4 py-3 text-white outline-none transition focus:border-fuchsia-300/70"
+            <Select
+              accent="fuchsia"
               name="billingCycle"
               onChange={handleChange}
+              options={billingCycleOptions}
               value={formValues.billingCycle}
-            >
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly</option>
-            </select>
+            />
           </label>
         </div>
 
