@@ -2,7 +2,7 @@
 --
 -- Run this file in the Supabase SQL editor when you are ready to create the
 -- first real database tables. It is intentionally limited to the MVP tables
--- needed for profiles, transactions, categories, and monthly budgets.
+-- needed for profiles, transactions, categories, monthly budgets, and savings goals.
 --
 -- Security model:
 -- - Every app table has Row Level Security enabled.
@@ -73,6 +73,21 @@ create table if not exists public.budget_categories (
   constraint budget_categories_budget_name_unique unique (budget_id, category_name)
 );
 
+create table if not exists public.savings_goals (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null,
+  current_amount numeric(12, 2) not null default 0,
+  target_amount numeric(12, 2) not null,
+  target_date date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint savings_goals_name_not_empty check (char_length(trim(name)) > 0),
+  constraint savings_goals_current_amount_not_negative check (current_amount >= 0),
+  constraint savings_goals_target_amount_positive check (target_amount > 0),
+  constraint savings_goals_current_not_above_target check (current_amount <= target_amount)
+);
+
 create index if not exists categories_user_id_idx on public.categories(user_id);
 create index if not exists transactions_user_id_idx on public.transactions(user_id);
 create index if not exists transactions_user_date_idx on public.transactions(user_id, transaction_date desc);
@@ -80,12 +95,15 @@ create index if not exists transactions_category_id_idx on public.transactions(c
 create index if not exists budgets_user_id_idx on public.budgets(user_id);
 create index if not exists budget_categories_user_id_idx on public.budget_categories(user_id);
 create index if not exists budget_categories_budget_id_idx on public.budget_categories(budget_id);
+create index if not exists savings_goals_user_id_idx on public.savings_goals(user_id);
+create index if not exists savings_goals_user_target_date_idx on public.savings_goals(user_id, target_date);
 
 alter table public.profiles enable row level security;
 alter table public.categories enable row level security;
 alter table public.transactions enable row level security;
 alter table public.budgets enable row level security;
 alter table public.budget_categories enable row level security;
+alter table public.savings_goals enable row level security;
 
 drop policy if exists "Users can view their own profile." on public.profiles;
 create policy "Users can view their own profile."
@@ -203,5 +221,30 @@ with check ((select auth.uid()) = user_id);
 drop policy if exists "Users can delete their own budget categories." on public.budget_categories;
 create policy "Users can delete their own budget categories."
 on public.budget_categories for delete
+to authenticated
+using ((select auth.uid()) = user_id);
+
+drop policy if exists "Users can view their own savings goals." on public.savings_goals;
+create policy "Users can view their own savings goals."
+on public.savings_goals for select
+to authenticated
+using ((select auth.uid()) = user_id);
+
+drop policy if exists "Users can insert their own savings goals." on public.savings_goals;
+create policy "Users can insert their own savings goals."
+on public.savings_goals for insert
+to authenticated
+with check ((select auth.uid()) = user_id);
+
+drop policy if exists "Users can update their own savings goals." on public.savings_goals;
+create policy "Users can update their own savings goals."
+on public.savings_goals for update
+to authenticated
+using ((select auth.uid()) = user_id)
+with check ((select auth.uid()) = user_id);
+
+drop policy if exists "Users can delete their own savings goals." on public.savings_goals;
+create policy "Users can delete their own savings goals."
+on public.savings_goals for delete
 to authenticated
 using ((select auth.uid()) = user_id);

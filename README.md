@@ -15,6 +15,7 @@ It is built as a student SaaS/hackathon-style project with a friendly finance-co
 - Supabase authentication foundation
 - Supabase database schema with Row Level Security policies
 - Supabase sync services for profiles, transactions, and budgets
+- Supabase sync service and schema for savings goals
 - Account profile preferences
 - Local savings goal tracking with progress summaries
 - Spending charts powered by Recharts
@@ -148,9 +149,8 @@ income,Part-time job,Income,850,2026-07-16
 
 1. Add stronger loading and error states for Supabase sync.
 2. Add form validation polish and confirmation states.
-3. Sync savings goals with Supabase.
-4. Add more component and interaction tests.
-5. Prepare production deployment.
+3. Add more component and interaction tests.
+4. Prepare production deployment.
 
 ## License
 

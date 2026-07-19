@@ -7,9 +7,30 @@ const initialFormValues = {
   targetDate: "",
 };
 
-function SavingsGoalForm({ onAddGoal }) {
-  const [formValues, setFormValues] = useState(initialFormValues);
+function createInitialFormValues(editingGoal) {
+  if (!editingGoal) {
+    return initialFormValues;
+  }
+
+  return {
+    currentAmount: String(editingGoal.currentAmount),
+    name: editingGoal.name,
+    targetAmount: String(editingGoal.targetAmount),
+    targetDate: editingGoal.targetDate,
+  };
+}
+
+function SavingsGoalForm({
+  editingGoal,
+  isSaving = false,
+  onCancelEdit,
+  onSaveGoal,
+}) {
+  const [formValues, setFormValues] = useState(() =>
+    createInitialFormValues(editingGoal),
+  );
   const [error, setError] = useState("");
+  const isEditing = Boolean(editingGoal);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -20,7 +41,7 @@ function SavingsGoalForm({ onAddGoal }) {
     setError("");
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     const trimmedName = formValues.name.trim();
@@ -47,9 +68,9 @@ function SavingsGoalForm({ onAddGoal }) {
       return;
     }
 
-    onAddGoal({
+    await onSaveGoal({
       currentAmount,
-      id: crypto.randomUUID(),
+      id: editingGoal?.id ?? crypto.randomUUID(),
       name: trimmedName,
       targetAmount,
       targetDate: formValues.targetDate,
@@ -61,10 +82,13 @@ function SavingsGoalForm({ onAddGoal }) {
   return (
     <section className="rounded-[2rem] border border-white/10 bg-white/[0.06] p-6">
       <div className="mb-5">
-        <h2 className="text-2xl font-bold">Add savings goal</h2>
+        <h2 className="text-2xl font-bold">
+          {isEditing ? "Edit savings goal" : "Add savings goal"}
+        </h2>
         <p className="mt-2 text-sm text-slate-400">
-          Track progress toward emergency funds, tuition, trips, or big planned
-          purchases.
+          {isEditing
+            ? "Update the saved amount, target, or date as life changes."
+            : "Track progress toward emergency funds, tuition, trips, or big planned purchases."}
         </p>
       </div>
 
@@ -130,9 +154,28 @@ function SavingsGoalForm({ onAddGoal }) {
           </p>
         ) : null}
 
-        <button className="w-full rounded-full bg-sky-300 px-6 py-3 font-bold text-slate-950 shadow-lg shadow-sky-950/30 transition hover:bg-sky-200">
-          Add goal
-        </button>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <button
+            className="flex-1 rounded-full bg-sky-300 px-6 py-3 font-bold text-slate-950 shadow-lg shadow-sky-950/30 transition hover:bg-sky-200 disabled:cursor-not-allowed disabled:bg-slate-600 disabled:text-slate-300"
+            disabled={isSaving}
+          >
+            {isSaving
+              ? "Saving..."
+              : isEditing
+                ? "Save changes"
+                : "Add goal"}
+          </button>
+          {isEditing ? (
+            <button
+              className="rounded-full border border-white/10 px-6 py-3 font-bold text-slate-300 transition hover:border-sky-300/60 hover:text-white"
+              disabled={isSaving}
+              onClick={onCancelEdit}
+              type="button"
+            >
+              Cancel
+            </button>
+          ) : null}
+        </div>
       </form>
     </section>
   );
