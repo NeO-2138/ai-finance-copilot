@@ -19,8 +19,17 @@ const pageComponents = {
   auth: AuthPage,
 };
 
+function getInitialPage() {
+  if (typeof window === "undefined") {
+    return "dashboard";
+  }
+
+  const pageFromUrl = new URLSearchParams(window.location.search).get("page");
+  return pageComponents[pageFromUrl] ? pageFromUrl : "dashboard";
+}
+
 function App() {
-  const [activePage, setActivePage] = useState("dashboard");
+  const [activePage, setActivePage] = useState(getInitialPage);
   const authSession = useAuthSession();
   const ActivePage = pageComponents[activePage] ?? DashboardPage;
 

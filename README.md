@@ -17,6 +17,7 @@ It is built as a student SaaS/hackathon-style project with a friendly finance-co
 - Supabase sync services for profiles, transactions, and budgets
 - Account profile preferences
 - Local savings goal tracking with progress summaries
+- Subscription tracking with renewal reminders
 - Spending charts powered by Recharts
 - Rule-based financial insights calculated from real transaction and budget data
 - Optional Supabase Edge Function path for OpenAI-generated insight summaries
@@ -30,6 +31,7 @@ It is built as a student SaaS/hackathon-style project with a friendly finance-co
 - Supabase
 - Recharts
 - Papa Parse
+- Vitest
 - ESLint
 - npm
 
@@ -88,6 +90,18 @@ Run linting:
 ```bash
 npm run lint
 ```
+
+Run tests:
+
+```bash
+npm test
+```
+
+## Mobile install
+
+Budget Buddy now has basic PWA support. After deployment, users can open it on a phone and add it to their home screen.
+
+On Android, use the browser install option. On iPhone, open the site in Safari, tap Share, then choose Add to Home Screen.
 
 ## Environment setup
 
