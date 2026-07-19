@@ -1,22 +1,20 @@
-"""Thin wrapper around Azure AI Foundry's chat completions API.
+"""Thin wrapper around Azure AI Foundry's OpenAI-compatible "v1" Responses
+API (https://<resource>.services.ai.azure.com/openai/v1/responses).
 
 Only this module ever holds the Azure API key. The frontend never talks
 to Azure directly - it calls our own /api/insights/ask route, which
 calls this module server-side.
 
-Uses the azure-ai-inference SDK, which works against any model deployed
-through Azure AI Foundry (Azure OpenAI models, or third-party models
-from the Foundry model catalog) without changing this code - only the
-endpoint/deployment name in `.env` changes if you swap models later.
+This endpoint uses plain bearer-token auth and the same request/response
+shape as OpenAI's own Responses API, so switching to a different model
+deployed under the same Foundry resource later is just a config change
+(AZURE_AI_FOUNDRY_MODEL_DEPLOYMENT), not a code change.
 """
 
 import json
 from typing import Any
 
-from azure.ai.inference import ChatCompletionsClient
-from azure.ai.inference.models import SystemMessage, UserMessage
-from azure.core.credentials import AzureKeyCredential
-from azure.core.exceptions import HttpResponseError
+import httpx
 
 from app.config import Settings
 
@@ -35,6 +33,18 @@ class AzureAiError(Exception):
     """Raised when Azure AI Foundry can't produce a response."""
 
 
+def _extract_output_text(response_body: dict[str, Any]) -> str:
+    if response_body.get("output_text"):
+        return response_body["output_text"]
+
+    for item in response_body.get("output", []):
+        for content in item.get("content", []):
+            if content.get("type") == "output_text" and content.get("text"):
+                return content["text"]
+
+    return ""
+
+
 def ask_budget_assistant(
     question: str,
     financial_context: dict[str, Any],
@@ -47,32 +57,40 @@ def ask_budget_assistant(
             "AZURE_AI_FOUNDRY_MODEL_DEPLOYMENT in backend/.env."
         )
 
-    client = ChatCompletionsClient(
-        endpoint=settings.azure_ai_foundry_endpoint,
-        credential=AzureKeyCredential(settings.azure_ai_foundry_api_key),
-    )
-
     user_content = json.dumps(
         {"financialContext": financial_context, "question": question}
     )
 
     try:
-        response = client.complete(
-            messages=[
-                SystemMessage(SYSTEM_PROMPT),
-                UserMessage(user_content),
-            ],
-            model=settings.azure_ai_foundry_model_deployment,
-            max_tokens=400,
+        response = httpx.post(
+            settings.azure_ai_foundry_endpoint,
+            headers={
+                "Authorization": f"Bearer {settings.azure_ai_foundry_api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "input": [
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": user_content},
+                ],
+                "max_output_tokens": 400,
+                "model": settings.azure_ai_foundry_model_deployment,
+                "reasoning": {"effort": "low"},
+            },
+            timeout=30.0,
         )
-    except HttpResponseError as error:
+    except httpx.HTTPError as error:
+        raise AzureAiError(f"Could not reach Azure AI Foundry: {error}") from error
+
+    if response.status_code >= 400:
+        try:
+            error_body = response.json()
+            error_message = error_body.get("error", {}).get("message", response.text)
+        except ValueError:
+            error_message = response.text
+
         raise AzureAiError(
-            f"Azure AI Foundry request failed ({error.status_code}): {error.message}"
-        ) from error
-    finally:
-        client.close()
+            f"Azure AI Foundry request failed ({response.status_code}): {error_message}"
+        )
 
-    choice = response.choices[0] if response.choices else None
-    answer = choice.message.content if choice and choice.message else ""
-
-    return (answer or "").strip()
+    return _extract_output_text(response.json()).strip()

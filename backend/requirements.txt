@@ -4,7 +4,5 @@ pydantic>=2.10
 pydantic-settings>=2.7
 PyJWT>=2.10
 supabase>=2.10
-azure-ai-inference>=1.0.0b7
-azure-core>=1.32
 python-dotenv>=1.0
 httpx>=0.28

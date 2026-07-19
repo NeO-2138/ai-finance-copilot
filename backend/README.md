@@ -36,8 +36,9 @@ Fill in `.env`:
   JWT Secret.
 - `AZURE_AI_FOUNDRY_ENDPOINT` / `AZURE_AI_FOUNDRY_API_KEY` /
   `AZURE_AI_FOUNDRY_MODEL_DEPLOYMENT`: from your Azure AI Foundry project
-  (https://ai.azure.com). Create a project, deploy a model, and copy its
-  endpoint URL, key, and deployment name.
+  (https://ai.azure.com). Create a project, deploy a model, and copy the
+  full endpoint URL (ending in `/openai/v1/responses`), the key, and the
+  deployment name from the deployment's detail page.
 
 ## Run locally
 
@@ -59,9 +60,11 @@ and Azure AI Foundry are configured, without exposing any secret values.
 5. Generate/copy an API key for the deployment (or the resource).
 6. Paste those three values into `backend/.env`.
 
-Because this backend uses the model-agnostic `azure-ai-inference` SDK,
-switching models later (e.g. from one Foundry model to another) only
-means changing `AZURE_AI_FOUNDRY_MODEL_DEPLOYMENT` - no code changes.
+This backend calls Azure's OpenAI-compatible "v1" Responses API
+directly (`.../openai/v1/responses`), the same shape OpenAI's own
+Responses API uses. Deploying a different model under the same Foundry
+resource later only means changing `AZURE_AI_FOUNDRY_MODEL_DEPLOYMENT` -
+no code changes.
 
 ## Endpoints
 
