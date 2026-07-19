@@ -1,6 +1,6 @@
 # Budget Buddy Project Status
 
-Inspection date: 2026-07-19
+Inspection date: 2026-07-20
 
 ## Product goal
 
@@ -81,8 +81,8 @@ The app can:
 
 Most recent validation:
 
-- `npm run lint` passed
-- `npm run build` passed
+- `npm run lint` passed (2026-07-20)
+- `npm run build` last confirmed passing 2026-07-19; not re-verified today due to a sandbox-specific native module issue (Vite/rolldown binary mismatch) unrelated to app code
 
 Known warning:
 
@@ -90,14 +90,14 @@ Known warning:
 
 ## Git status summary
 
-The local `main` branch is ahead of `origin/main` with Budget Buddy MVP commits.
+Working on branch `feature/savings-goals-supabase-sync`, ahead of `origin/main`. Latest commits: Supabase sync for savings goals, and a line-ending normalization commit. Not yet merged into `main` or pushed.
 
-No push has been performed in this thread.
+Other local branches present: `codex/savings-goals-sync`, `codex/subscription-reminders`, `backup/before-squash-b1ad09d`.
 
 ## Recommended next tasks
 
-1. Improve loading and error states around Supabase sync.
-2. Add component and interaction tests.
-3. Prepare deployment settings and production environment documentation.
-4. Run browser QA before production deployment.
-5. Apply the updated `supabase/schema.sql` (new `savings_goals` table) to the live Supabase project.
+1. Open a pull request for `feature/savings-goals-supabase-sync` into `main` and merge.
+2. Apply the updated `supabase/schema.sql` (new `savings_goals` table) to the live Supabase project.
+3. Improve loading and error states around Supabase sync.
+4. Add component and interaction tests.
+5. Prepare deployment settings and production environment documentation, then run browser QA before production deployment.

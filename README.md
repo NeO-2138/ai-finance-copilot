@@ -14,9 +14,9 @@ It is built as a student SaaS/hackathon-style project with a friendly finance-co
 - Local browser persistence so demo data survives refreshes
 - Supabase authentication foundation
 - Supabase database schema with Row Level Security policies
-- Supabase sync services for profiles, transactions, and budgets
+- Supabase sync services for profiles, transactions, budgets, and savings goals
 - Account profile preferences
-- Local savings goal tracking with progress summaries
+- Savings goal tracking with progress summaries, synced to Supabase
 - Subscription tracking with renewal reminders
 - Spending charts powered by Recharts
 - Rule-based financial insights calculated from real transaction and budget data
@@ -47,12 +47,17 @@ src/
 │   ├── insights/
 │   ├── layout/
 │   ├── profile/
-│   └── transactions/
+│   ├── savings/
+│   ├── subscriptions/
+│   ├── transactions/
+│   └── ui/
 ├── data/
+├── features/
 ├── hooks/
 ├── lib/
 ├── pages/
 ├── services/
+├── styles/
 ├── utils/
 ├── App.jsx
 ├── index.css
@@ -138,6 +143,7 @@ It includes:
 - `transactions`
 - `budgets`
 - `budget_categories`
+- `savings_goals`
 - Row Level Security policies that scope data to the signed-in user
 
 ## CSV import format
@@ -162,8 +168,8 @@ income,Part-time job,Income,850,2026-07-16
 
 1. Add stronger loading and error states for Supabase sync.
 2. Add form validation polish and confirmation states.
-3. Sync savings goals with Supabase.
-4. Add more component and interaction tests.
+3. Add more component and interaction tests.
+4. Apply the updated schema (new `savings_goals` table) to the live Supabase project.
 5. Prepare production deployment.
 
 ## License

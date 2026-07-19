@@ -14,6 +14,7 @@ This folder contains the first database foundation for Budget Buddy.
 - `transactions`: user-owned income and expense records.
 - `budgets`: user-owned monthly budget containers.
 - `budget_categories`: category spending limits inside a monthly budget.
+- `savings_goals`: user-owned savings goals with target amount and progress.
 
 ## Security model
 
