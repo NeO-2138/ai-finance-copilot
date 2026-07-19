@@ -22,8 +22,11 @@ class Settings(BaseSettings):
     supabase_url: str = Field(default="")
     supabase_anon_key: str = Field(default="")
 
-    # Used to verify that a request's Supabase access token is genuine.
-    # Find this in Supabase dashboard -> Project Settings -> API -> JWT Secret.
+    # Not required. Access tokens are verified against Supabase's public
+    # JWKS endpoint (derived from supabase_url), not a static secret - see
+    # app/auth.py. This field exists only in case a project still signs
+    # tokens solely with the legacy shared secret and JWKS returns nothing
+    # usable; it's unused by default.
     supabase_jwt_secret: str = Field(default="")
 
     # Azure AI Foundry - the only thing that ever sees the API key is this
@@ -42,7 +45,7 @@ class Settings(BaseSettings):
 
     @property
     def is_supabase_configured(self) -> bool:
-        return bool(self.supabase_url and self.supabase_anon_key and self.supabase_jwt_secret)
+        return bool(self.supabase_url and self.supabase_anon_key)
 
     @property
     def is_azure_ai_configured(self) -> bool:

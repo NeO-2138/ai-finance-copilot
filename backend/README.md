@@ -1,9 +1,9 @@
 # Budget Buddy API (backend)
 
 FastAPI backend for Budget Buddy. It holds the Azure AI Foundry API key
-and the Supabase JWT secret server-side so neither ever reaches the
-browser. The frontend calls this backend; this backend calls Supabase
-(as the signed-in user, via Row Level Security) and Azure AI Foundry.
+server-side so it never reaches the browser. The frontend calls this
+backend; this backend calls Supabase (as the signed-in user, via Row
+Level Security) and Azure AI Foundry.
 
 ## Request flow
 
@@ -31,9 +31,12 @@ cp .env.example .env
 Fill in `.env`:
 
 - `SUPABASE_URL` / `SUPABASE_ANON_KEY`: same values as the frontend's
-  `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`.
-- `SUPABASE_JWT_SECRET`: Supabase dashboard -> Project Settings -> API ->
-  JWT Secret.
+  `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`. Access tokens are
+  verified against Supabase's public JWKS endpoint (derived from
+  `SUPABASE_URL`), so no JWT secret is needed - Supabase now signs new
+  session tokens with an asymmetric key by default (see
+  [Supabase's JWT Signing Keys docs](https://supabase.com/docs/guides/auth/signing-keys)).
+  `SUPABASE_JWT_SECRET` in `.env.example` is legacy/unused; leave it blank.
 - `AZURE_AI_FOUNDRY_ENDPOINT` / `AZURE_AI_FOUNDRY_API_KEY` /
   `AZURE_AI_FOUNDRY_MODEL_DEPLOYMENT`: from your Azure AI Foundry project
   (https://ai.azure.com). Create a project, deploy a model, and copy the
