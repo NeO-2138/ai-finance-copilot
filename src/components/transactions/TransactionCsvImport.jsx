@@ -84,11 +84,46 @@ function parseCsvRow(row, index) {
   };
 }
 
+// DBS has shipped at least two different column layouts (older exports use
+// Reference + Transaction Ref1/2/3; current exports use a single clean
+// Description column instead). Rather than assume one fixed layout, find
+// the header by the columns that matter (a leading "Transaction Date" plus
+// both amount columns present anywhere in the row) and look up every other
+// column by name, so a reordered or renamed column doesn't silently break
+// detection the way a fixed-position check did.
+function normalizeHeaderCell(cell) {
+  return String(cell ?? "").trim().toLowerCase();
+}
+
 function isDbsHeaderRow(cells) {
+  const normalizedCells = (cells ?? []).map(normalizeHeaderCell);
   return (
-    String(cells?.[0] ?? "").trim().toLowerCase() === "transaction date" &&
-    String(cells?.[1] ?? "").trim().toLowerCase() === "reference"
+    normalizedCells[0] === "transaction date" &&
+    normalizedCells.includes("debit amount") &&
+    normalizedCells.includes("credit amount")
   );
+}
+
+function buildDbsColumnMap(headerCells) {
+  const normalizedCells = (headerCells ?? []).map(normalizeHeaderCell);
+  const indexOf = (name) => normalizedCells.indexOf(name);
+
+  return {
+    additionalReference: indexOf("additional reference"),
+    clientReference: indexOf("client reference"),
+    creditAmount: indexOf("credit amount"),
+    debitAmount: indexOf("debit amount"),
+    description: indexOf("description"),
+    reference: indexOf("reference"),
+    ref1: indexOf("transaction ref1"),
+    ref2: indexOf("transaction ref2"),
+    ref3: indexOf("transaction ref3"),
+    transactionDate: indexOf("transaction date"),
+  };
+}
+
+function cellAt(cells, columnIndex) {
+  return columnIndex >= 0 ? cells[columnIndex] : "";
 }
 
 function parseDbsDate(value) {
@@ -117,19 +152,45 @@ function parseDbsAmount(value) {
   return Number.isFinite(amount) && amount > 0 ? amount : null;
 }
 
-function buildDbsDescription(reference, ref1, ref2, ref3) {
-  const parts = [reference, ref1, ref2, ref3]
-    .map((part) => String(part ?? "").trim())
-    .filter(Boolean);
-
-  return parts.length > 0 ? parts.join(" - ") : "DBS transaction";
+function joinNonEmpty(parts) {
+  const cleaned = parts.map((part) => String(part ?? "").trim()).filter(Boolean);
+  return cleaned.length > 0 ? cleaned.join(" - ") : "";
 }
 
-function parseDbsRow(cells, index) {
-  const [transactionDate, reference, debit, credit, ref1, ref2, ref3] = cells;
-  const dateValue = parseDbsDate(transactionDate);
-  const debitAmount = parseDbsAmount(debit);
-  const creditAmount = parseDbsAmount(credit);
+function buildDbsDescription(cells, columnMap) {
+  // Prefer a single clean "Description" column when the export has one.
+  const descriptionText = String(cellAt(cells, columnMap.description) ?? "").trim();
+
+  if (descriptionText) {
+    return descriptionText;
+  }
+
+  // Older layout: no Description column, only Reference + up to three
+  // Transaction Ref columns to piece a description together from.
+  const referenceBased = joinNonEmpty([
+    cellAt(cells, columnMap.reference),
+    cellAt(cells, columnMap.ref1),
+    cellAt(cells, columnMap.ref2),
+    cellAt(cells, columnMap.ref3),
+  ]);
+
+  if (referenceBased) {
+    return referenceBased;
+  }
+
+  // Last resort: whatever reference-like text the row does have.
+  return (
+    joinNonEmpty([
+      cellAt(cells, columnMap.clientReference),
+      cellAt(cells, columnMap.additionalReference),
+    ]) || "DBS transaction"
+  );
+}
+
+function parseDbsRow(cells, columnMap, index) {
+  const dateValue = parseDbsDate(cellAt(cells, columnMap.transactionDate));
+  const debitAmount = parseDbsAmount(cellAt(cells, columnMap.debitAmount));
+  const creditAmount = parseDbsAmount(cellAt(cells, columnMap.creditAmount));
   const errors = [];
 
   if (!dateValue) {
@@ -149,7 +210,7 @@ function parseDbsRow(cells, index) {
 
   const type = creditAmount !== null ? "income" : "expense";
   const amountValue = creditAmount !== null ? creditAmount : debitAmount;
-  const name = buildDbsDescription(reference, ref1, ref2, ref3);
+  const name = buildDbsDescription(cells, columnMap);
 
   return {
     transaction: {
@@ -239,11 +300,15 @@ function TransactionCsvImport({ onImportTransactions }) {
         const dbsHeaderIndex = rows.findIndex(isDbsHeaderRow);
 
         if (dbsHeaderIndex !== -1) {
+          const columnMap = buildDbsColumnMap(rows[dbsHeaderIndex]);
           const dataRows = rows
             .slice(dbsHeaderIndex + 1)
             .filter((cells) => cells.some((cell) => String(cell ?? "").trim() !== ""));
 
-          finishImport(dataRows.map(parseDbsRow), event);
+          finishImport(
+            dataRows.map((cells, index) => parseDbsRow(cells, columnMap, index)),
+            event,
+          );
           return;
         }
 
