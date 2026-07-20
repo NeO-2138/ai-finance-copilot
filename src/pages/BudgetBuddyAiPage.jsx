@@ -11,7 +11,62 @@ const suggestedPrompts = [
   "Am I on track with my budget this month?",
 ];
 
-function ChatBubble({ message }) {
+// Reveals `text` a few characters at a time instead of dropping it in all
+// at once, so answers feel like they're being written rather than pasted.
+// Runs once per mount (each chat message only mounts once, since it's
+// keyed by a stable id), so already-revealed messages never re-animate.
+function TypedText({ onTick, text }) {
+  const [visibleCount, setVisibleCount] = useState(0);
+
+  useEffect(() => {
+    if (!text) {
+      return undefined;
+    }
+
+    const totalSteps = 40;
+    const tickMs = Math.min(45, Math.max(12, 1600 / totalSteps));
+    const charsPerTick = Math.max(1, Math.ceil(text.length / totalSteps));
+
+    const intervalId = setInterval(() => {
+      setVisibleCount((current) => {
+        const next = Math.min(current + charsPerTick, text.length);
+
+        if (next >= text.length) {
+          clearInterval(intervalId);
+        }
+
+        return next;
+      });
+      onTick?.();
+    }, tickMs);
+
+    return () => clearInterval(intervalId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text]);
+
+  const isTyping = visibleCount < text.length;
+
+  return (
+    <>
+      {text.slice(0, visibleCount)}
+      {isTyping ? (
+        <span className="ml-0.5 inline-block h-4 w-[2px] animate-pulse bg-current align-middle" />
+      ) : null}
+    </>
+  );
+}
+
+function TypingDots() {
+  return (
+    <div className="flex items-center gap-1.5 px-1 py-1">
+      <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.3s]" />
+      <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.15s]" />
+      <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400" />
+    </div>
+  );
+}
+
+function ChatBubble({ message, onTick }) {
   const isUser = message.role === "user";
   const isError = message.role === "error";
 
@@ -26,7 +81,11 @@ function ChatBubble({ message }) {
               : "rounded-bl-sm bg-slate-800/80 text-slate-100"
         }`}
       >
-        {message.text}
+        {isUser || isError ? (
+          message.text
+        ) : (
+          <TypedText onTick={onTick} text={message.text} />
+        )}
       </div>
     </div>
   );
@@ -44,8 +103,12 @@ function BudgetBuddyAiPage({ authSession }) {
     ? "Set VITE_BACKEND_URL and deploy the backend to enable this."
     : "Sign in to chat with BudgetBuddyAI about your real transactions and budgets.";
 
+  function scrollToBottom(behavior = "smooth") {
+    messagesEndRef.current?.scrollIntoView({ behavior });
+  }
+
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    scrollToBottom();
   }, [messages, isSending]);
 
   async function sendMessage(question) {
@@ -140,14 +203,18 @@ function BudgetBuddyAiPage({ authSession }) {
             </div>
           ) : (
             messages.map((message) => (
-              <ChatBubble key={message.id} message={message} />
+              <ChatBubble
+                key={message.id}
+                message={message}
+                onTick={() => scrollToBottom("auto")}
+              />
             ))
           )}
 
           {isSending ? (
             <div className="flex justify-start">
-              <div className="max-w-[75%] rounded-2xl rounded-bl-sm bg-slate-800/80 px-4 py-3 text-sm text-slate-300">
-                BudgetBuddyAI is thinking...
+              <div className="rounded-2xl rounded-bl-sm bg-slate-800/80 px-3 py-2">
+                <TypingDots />
               </div>
             </div>
           ) : null}
