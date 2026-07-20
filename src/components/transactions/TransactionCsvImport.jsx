@@ -3,6 +3,25 @@ import { useState } from "react";
 
 const requiredColumns = ["type", "description", "category", "amount", "date"];
 
+// DBS/POSB digibank exports print account details and balances above the
+// real header row, and use "D MMM YYYY" dates plus separate Debit/Credit
+// columns instead of the app's own type/amount format. Detected by looking
+// for this exact header rather than requiring the user to reformat it.
+const dbsMonths = {
+  jan: "01",
+  feb: "02",
+  mar: "03",
+  apr: "04",
+  may: "05",
+  jun: "06",
+  jul: "07",
+  aug: "08",
+  sep: "09",
+  oct: "10",
+  nov: "11",
+  dec: "12",
+};
+
 function formatDisplayDate(dateValue) {
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
@@ -65,10 +84,142 @@ function parseCsvRow(row, index) {
   };
 }
 
+function isDbsHeaderRow(cells) {
+  return (
+    String(cells?.[0] ?? "").trim().toLowerCase() === "transaction date" &&
+    String(cells?.[1] ?? "").trim().toLowerCase() === "reference"
+  );
+}
+
+function parseDbsDate(value) {
+  const match = String(value ?? "")
+    .trim()
+    .match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/);
+
+  if (!match) {
+    return "";
+  }
+
+  const [, day, monthAbbreviation, year] = match;
+  const month = dbsMonths[monthAbbreviation.toLowerCase()];
+
+  return month ? `${year}-${month}-${day.padStart(2, "0")}` : "";
+}
+
+function parseDbsAmount(value) {
+  const trimmed = String(value ?? "").trim().replace(/,/g, "");
+
+  if (!trimmed) {
+    return null;
+  }
+
+  const amount = Number(trimmed);
+  return Number.isFinite(amount) && amount > 0 ? amount : null;
+}
+
+function buildDbsDescription(reference, ref1, ref2, ref3) {
+  const parts = [reference, ref1, ref2, ref3]
+    .map((part) => String(part ?? "").trim())
+    .filter(Boolean);
+
+  return parts.length > 0 ? parts.join(" - ") : "DBS transaction";
+}
+
+function parseDbsRow(cells, index) {
+  const [transactionDate, reference, debit, credit, ref1, ref2, ref3] = cells;
+  const dateValue = parseDbsDate(transactionDate);
+  const debitAmount = parseDbsAmount(debit);
+  const creditAmount = parseDbsAmount(credit);
+  const errors = [];
+
+  if (!dateValue) {
+    errors.push('date could not be read (expected "D MMM YYYY", e.g. 11 Dec 2019)');
+  }
+
+  if (debitAmount === null && creditAmount === null) {
+    errors.push("no debit or credit amount found on this row");
+  }
+
+  if (errors.length > 0) {
+    return {
+      errors,
+      rowNumber: index + 1,
+    };
+  }
+
+  const type = creditAmount !== null ? "income" : "expense";
+  const amountValue = creditAmount !== null ? creditAmount : debitAmount;
+  const name = buildDbsDescription(reference, ref1, ref2, ref3);
+
+  return {
+    transaction: {
+      id: crypto.randomUUID(),
+      type,
+      name,
+      // DBS exports don't include a spending category at all. Everything
+      // lands here so nothing gets silently dropped - re-categorize from
+      // the transaction list afterward.
+      category: "Uncategorized",
+      amountValue,
+      amount: formatDisplayAmount(type, amountValue),
+      date: formatDisplayDate(dateValue),
+      dateValue,
+    },
+  };
+}
+
 function TransactionCsvImport({ onImportTransactions }) {
   const [message, setMessage] = useState("");
   const [invalidRows, setInvalidRows] = useState([]);
   const [isImporting, setIsImporting] = useState(false);
+
+  async function finishImport(parsedRows, event) {
+    const validTransactions = parsedRows
+      .map((row) => row.transaction)
+      .filter(Boolean);
+    const invalidCsvRows = parsedRows.filter((row) => row.errors);
+
+    if (validTransactions.length > 0) {
+      await onImportTransactions(validTransactions);
+    }
+
+    setInvalidRows(invalidCsvRows);
+    setMessage(
+      `Imported ${validTransactions.length} transaction${
+        validTransactions.length === 1 ? "" : "s"
+      }.`,
+    );
+    setIsImporting(false);
+    event.target.value = "";
+  }
+
+  function importGenericCsv(file, event) {
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: "greedy",
+      transformHeader: (header) => header.trim().toLowerCase(),
+      complete: (results) => {
+        const headers = results.meta.fields ?? [];
+        const missingColumns = requiredColumns.filter(
+          (column) => !headers.includes(column),
+        );
+
+        if (missingColumns.length > 0) {
+          setMessage(`Missing required columns: ${missingColumns.join(", ")}.`);
+          setIsImporting(false);
+          event.target.value = "";
+          return;
+        }
+
+        finishImport(results.data.map(parseCsvRow), event);
+      },
+      error: (error) => {
+        setMessage(`Could not read CSV file: ${error.message}`);
+        setIsImporting(false);
+        event.target.value = "";
+      },
+    });
+  }
 
   function handleFileChange(event) {
     const file = event.target.files?.[0];
@@ -82,40 +233,21 @@ function TransactionCsvImport({ onImportTransactions }) {
     setIsImporting(true);
 
     Papa.parse(file, {
-      header: true,
       skipEmptyLines: "greedy",
-      transformHeader: (header) => header.trim().toLowerCase(),
-      complete: async (results) => {
-        const headers = results.meta.fields ?? [];
-        const missingColumns = requiredColumns.filter(
-          (column) => !headers.includes(column),
-        );
+      complete: (rawResult) => {
+        const rows = rawResult.data;
+        const dbsHeaderIndex = rows.findIndex(isDbsHeaderRow);
 
-        if (missingColumns.length > 0) {
-          setMessage(`Missing required columns: ${missingColumns.join(", ")}.`);
-          setIsImporting(false);
-          event.target.value = "";
+        if (dbsHeaderIndex !== -1) {
+          const dataRows = rows
+            .slice(dbsHeaderIndex + 1)
+            .filter((cells) => cells.some((cell) => String(cell ?? "").trim() !== ""));
+
+          finishImport(dataRows.map(parseDbsRow), event);
           return;
         }
 
-        const parsedRows = results.data.map(parseCsvRow);
-        const validTransactions = parsedRows
-          .map((row) => row.transaction)
-          .filter(Boolean);
-        const invalidCsvRows = parsedRows.filter((row) => row.errors);
-
-        if (validTransactions.length > 0) {
-          await onImportTransactions(validTransactions);
-        }
-
-        setInvalidRows(invalidCsvRows);
-        setMessage(
-          `Imported ${validTransactions.length} transaction${
-            validTransactions.length === 1 ? "" : "s"
-          }.`,
-        );
-        setIsImporting(false);
-        event.target.value = "";
+        importGenericCsv(file, event);
       },
       error: (error) => {
         setMessage(`Could not read CSV file: ${error.message}`);
@@ -130,7 +262,9 @@ function TransactionCsvImport({ onImportTransactions }) {
       <div className="mb-5">
         <h2 className="text-2xl font-bold">Import CSV</h2>
         <p className="mt-2 text-sm text-slate-400">
-          Upload a CSV with columns: type, description, category, amount, date.
+          Upload a CSV with columns: type, description, category, amount,
+          date - or a DBS/POSB digibank transaction export, detected and
+          converted automatically.
         </p>
       </div>
 
@@ -149,6 +283,11 @@ function TransactionCsvImport({ onImportTransactions }) {
         <p className="font-medium text-white">Example row</p>
         <p className="mt-2 overflow-x-auto whitespace-nowrap text-slate-400">
           expense,Groceries,Food,74.50,2026-07-19
+        </p>
+        <p className="mt-3 text-xs text-slate-500">
+          DBS/POSB imports land with category "Uncategorized" since the bank
+          export doesn't include one - edit them afterward to sort into your
+          real categories.
         </p>
       </div>
 
