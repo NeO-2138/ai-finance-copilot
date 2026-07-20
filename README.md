@@ -20,8 +20,7 @@ It is built as a student SaaS/hackathon-style project with a friendly finance-co
 - Subscription tracking with renewal reminders
 - Spending charts powered by Recharts
 - Rule-based financial insights calculated from real transaction and budget data
-- Optional Supabase Edge Function path for OpenAI-generated insight summaries (fallback)
-- "Ask Budget Buddy" free-text question box on the Insights page, answered by a FastAPI backend that pulls your real Supabase data and calls Azure AI Foundry (primary AI path - see `backend/README.md`)
+- "Ask Budget Buddy" free-text question box on the Insights page, answered by a FastAPI backend that pulls your real Supabase data and calls Azure AI Foundry (see `backend/README.md`)
 
 ## Tech stack
 
@@ -41,7 +40,7 @@ Frontend:
 Backend (`backend/`):
 
 - FastAPI (Python)
-- Azure AI Foundry (`azure-ai-inference` SDK)
+- Azure AI Foundry (OpenAI-compatible v1 Responses API)
 - Supabase (RLS-scoped queries, no service-role key)
 
 ## Project structure
@@ -73,8 +72,6 @@ src/
 └── main.jsx
 
 supabase/
-├── functions/
-│   └── generate-insights/
 ├── schema.sql
 └── README.md
 
@@ -165,15 +162,6 @@ VITE_SUPABASE_PUBLISHABLE_KEY=
 VITE_BACKEND_URL=http://localhost:8000
 ```
 
-For OpenAI insights (fallback path), keep the OpenAI key server-side. Do not expose it with a `VITE_` prefix.
-
-When using Supabase Edge Functions, set it as a Supabase secret:
-
-```bash
-supabase secrets set OPENAI_API_KEY=your_key_here
-supabase functions deploy generate-insights
-```
-
 ## Database setup
 
 The database foundation is in [supabase/schema.sql](./supabase/schema.sql).
@@ -202,19 +190,17 @@ income,Part-time job,Income,850,2026-07-16
 
 - Never commit `.env.local`, `backend/.env`, or real secret values.
 - Never put a Supabase service-role key in frontend code (the backend doesn't use one either - it forwards the user's own access token instead).
-- Never put an OpenAI or Azure AI Foundry API key in frontend code. The frontend only ever calls our own backend or Supabase Edge Function, never an AI provider directly.
+- Never put an Azure AI Foundry API key in frontend code. The frontend only ever calls our own backend, never an AI provider directly.
 - Financial totals are calculated by app code, not guessed by AI.
 - AI output is treated as coaching text, not the source of truth.
 
 ## Current roadmap
 
-1. Install backend dependencies and confirm `uvicorn` boots locally (untested end to end so far - see `PROJECT_STATUS.md`).
-2. Create an Azure AI Foundry project and fill in `backend/.env`.
-3. Add stronger loading and error states for Supabase sync.
-4. Add form validation polish and confirmation states.
-5. Add more component and interaction tests (frontend and backend).
-6. Apply the updated schema (new `savings_goals` table) to the live Supabase project.
-7. Prepare production deployment for both frontend (Vercel) and backend (Azure App Service / Container Apps / Railway).
+1. Add stronger loading and error states for Supabase sync.
+2. Add form validation polish and confirmation states.
+3. Add more component and interaction tests (frontend and backend).
+4. Open a pull request for the current feature branch into `main` and merge.
+5. Prepare production deployment for both frontend (Vercel) and backend (Azure App Service / Container Apps / Railway).
 
 ## License
 

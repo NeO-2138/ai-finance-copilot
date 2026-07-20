@@ -1,11 +1,14 @@
 # Supabase setup
 
-This folder contains the first database foundation for Budget Buddy.
+This folder contains the database foundation for Budget Buddy.
 
 ## Files
 
 - `schema.sql`: creates the MVP tables, indexes, constraints, and Row Level Security policies.
-- `functions/generate-insights`: optional Edge Function that calls OpenAI from the server side.
+
+AI insight generation now happens in the FastAPI backend (`backend/`),
+which calls Azure AI Foundry. An earlier OpenAI-via-Supabase-Edge-Function
+path was removed - see `backend/README.md`.
 
 ## Tables
 
@@ -32,9 +35,5 @@ Do not use a Supabase service-role or secret key in frontend code.
 4. Run the SQL.
 5. Copy `.env.example` to `.env.local`.
 6. Add your Supabase URL and publishable key to `.env.local`.
-7. Add your OpenAI key as a Supabase secret, not a frontend key:
-   `supabase secrets set OPENAI_API_KEY=your_key_here`.
-8. Deploy the optional AI function:
-   `supabase functions deploy generate-insights`.
 
 Never commit `.env.local`.
