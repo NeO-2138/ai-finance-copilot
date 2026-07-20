@@ -35,6 +35,10 @@ function TransactionsPage({ authSession, onPageChange }) {
     new Set(transactions.map((transaction) => transaction.category)),
   ).sort();
 
+  const uncategorizedCount = transactions.filter(
+    (transaction) => transaction.category === "Uncategorized",
+  ).length;
+
   const normalizedSearchTerm = searchTerm.trim().toLowerCase();
   const filteredTransactions = transactions
     .filter((transaction) => {
@@ -274,6 +278,24 @@ function TransactionsPage({ authSession, onPageChange }) {
         />
       ) : (
         <>
+          {uncategorizedCount > 0 && categoryFilter !== "Uncategorized" ? (
+            <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-amber-300/20 bg-amber-400/10 p-4 text-sm text-amber-100 sm:flex-row sm:items-center sm:justify-between">
+              <p>
+                <span className="font-semibold">
+                  {uncategorizedCount} transaction
+                  {uncategorizedCount === 1 ? "" : "s"}
+                </span>{" "}
+                imported without a category (likely from a bank CSV import).
+              </p>
+              <button
+                className="shrink-0 rounded-full border border-amber-300/40 px-4 py-2 text-xs font-semibold text-amber-100 transition hover:bg-amber-300/20"
+                onClick={() => setCategoryFilter("Uncategorized")}
+                type="button"
+              >
+                Review them
+              </button>
+            </div>
+          ) : null}
 
           <TransactionFilters
             categoryFilter={categoryFilter}
