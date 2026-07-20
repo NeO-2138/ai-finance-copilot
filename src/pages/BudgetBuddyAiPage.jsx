@@ -24,7 +24,8 @@ function TypedText({ onTick, text }) {
     }
 
     const totalSteps = 40;
-    const tickMs = Math.min(45, Math.max(12, 1600 / totalSteps));
+    const totalDurationMs = 2130; // 0.75x speed of the original ~1600ms reveal
+    const tickMs = Math.max(12, totalDurationMs / totalSteps);
     const charsPerTick = Math.max(1, Math.ceil(text.length / totalSteps));
 
     const intervalId = setInterval(() => {
