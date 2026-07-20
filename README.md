@@ -20,7 +20,7 @@ It is built as a student SaaS/hackathon-style project with a friendly finance-co
 - Subscription tracking with renewal reminders
 - Spending charts powered by Recharts
 - Rule-based financial insights calculated from real transaction and budget data
-- "Ask Budget Buddy" free-text question box on the Insights page, answered by a FastAPI backend that pulls your real Supabase data and calls Azure AI Foundry (see `backend/README.md`)
+- BudgetBuddyAI, a dedicated chat page for free-text financial questions, answered by a FastAPI backend that pulls your real Supabase data and calls Azure AI Foundry (see `backend/README.md`)
 
 ## Tech stack
 
@@ -124,7 +124,7 @@ npm test
 
 ## Backend setup (Azure AI Foundry)
 
-The "Ask Budget Buddy" question box needs the FastAPI backend running.
+The BudgetBuddyAI chat page needs the FastAPI backend running.
 See [backend/README.md](./backend/README.md) for full setup, including
 how to create an Azure AI Foundry project if you don't have one yet.
 Quick start:
@@ -178,13 +178,20 @@ It includes:
 
 ## CSV import format
 
-The transaction importer expects these columns:
+The transaction importer accepts a generic CSV with these columns:
 
 ```text
 type,description,category,amount,date
 expense,Groceries,Food,74.50,2026-07-15
 income,Part-time job,Income,850,2026-07-16
 ```
+
+It also detects DBS/POSB digibank transaction export CSVs automatically
+(columns like `Transaction Date`, `Description`, `Debit Amount`, `Credit
+Amount`) and converts them, since bank exports don't use the app's own
+format. DBS imports don't include a spending category, so they land as
+`Uncategorized` - the Transactions page flags these with a "Review them"
+shortcut so they're easy to sort afterward.
 
 ## Security notes
 

@@ -1,6 +1,6 @@
 # Budget Buddy Project Status
 
-Inspection date: 2026-07-20
+Inspection date: 2026-07-21
 
 ## Product goal
 
@@ -17,14 +17,16 @@ The app can:
 - Show a branded dashboard shell
 - Track transactions locally
 - Add, edit, delete, search, filter, and sort transactions
-- Import transactions from CSV
+- Import transactions from a generic CSV, or a DBS/POSB digibank export (auto-detected and converted; lands as "Uncategorized" since bank exports don't include a category)
+- Flag uncategorized imported transactions with a "Review them" shortcut on the Transactions page
+- Show 10 transactions at a time in the transaction list with a Show more / Show less control
 - Track budget categories locally
 - Track savings goals locally
 - Persist local demo data in the browser
 - Calculate dashboard totals from transaction data
 - Show charts for spending, income vs expenses, trends, and budget progress
 - Generate rule-based insight cards from transactions and budgets
-- Answer free-text budgeting questions ("Can I afford a $1,500 vacation next month?") through a FastAPI backend that fetches the user's real transactions/budgets from Supabase and calls Azure AI Foundry
+- Answer free-text budgeting questions ("Can I afford a $1,500 vacation next month?") on a dedicated BudgetBuddyAI chat page, through a FastAPI backend that fetches the user's real transactions/budgets from Supabase and calls Azure AI Foundry
 - Scaffold Supabase auth, profile sync, transaction sync, budget sync, savings goal sync, database tables, and RLS policies
 
 ## Current technology stack
@@ -61,20 +63,24 @@ The app can:
 - Custom themed dropdown component (`src/components/ui/Select.jsx`) replacing all native `<select>` elements, which rendered with OS-default (non-themeable) popup styling
 - Hidden native number-input spinner arrows globally so number fields match the dark theme
 - FastAPI backend (`backend/`) with Supabase JWT verification (via JWKS), RLS-scoped Supabase queries (no service-role key used), deterministic finance calculations mirrored from the frontend, an Azure AI Foundry client, and a `POST /api/insights/ask` endpoint
-- "Ask Budget Buddy" question box on the Insights page, wired to the backend - live-tested working with a real Supabase project and real Azure AI Foundry deployment
+- BudgetBuddyAI chat page (`src/pages/BudgetBuddyAiPage.jsx`) - dedicated page (moved off the Insights page), chat bubbles, progressive-reveal answers, animated "thinking" indicator, wired to the backend - live-tested working with a real Supabase project and real Azure AI Foundry deployment
+- System prompt tuned so small talk ("hi", "what's your name") gets a short direct answer instead of a full financial data dump
 - Live Supabase project created, `schema.sql` applied, and connected via `.env.local` / `backend/.env`
 - Live Azure AI Foundry project connected (`gpt-5-mini` deployment)
 - Removed the OpenAI-via-Supabase-Edge-Function insight path (`supabase/functions/generate-insights`, `src/services/aiInsightsService.js`, and the "OpenAI coach" UI block) - it was never deployed and is superseded by the Azure AI Foundry backend
+- DBS/POSB CSV import (`src/components/transactions/TransactionCsvImport.jsx`) - detects the bank's header by column name (not fixed position) so a reordered/renamed column doesn't silently break it; verified against a real 681-row DBS export with zero parse errors
+- Removed unused Vite/CRA boilerplate: `src/App.css`, `src/assets/vite.svg`, `src/assets/react.svg`, `src/assets/hero.png` (none were imported anywhere)
 
 ## Not done yet
 
 - Production deployment (frontend or backend)
-- Full browser QA (beyond the one manual end-to-end test of "Ask Budget Buddy")
-- Dedicated automated tests (frontend or backend)
+- Full browser QA (beyond the one manual end-to-end test of BudgetBuddyAI)
+- Automated backend tests (frontend already has Vitest unit tests for `chartData`, `financeCalculations`, `insightRules`, `savingsGoals`, `subscriptions` - the backend has none yet)
 - Stronger loading, empty, and error states across every sync action
 - Chart code-splitting to reduce bundle size
 - More complete responsive polish
-- The rule-based insight cards and charts on the Insights/Dashboard pages still read from browser-local demo data (`useLocalStorageState`), not the live Supabase transactions/budgets - only the new "Ask Budget Buddy" box reads real Supabase data (it fetches independently, server-side). Worth unifying later.
+- Real bank account linking (Plaid-style) - researched for Singapore/DBS specifically; no aggregator integration is practical for a solo developer right now, so CSV import is the supported path instead
+- The rule-based insight cards and charts on the Insights/Dashboard pages still read from browser-local demo data (`useLocalStorageState`), not the live Supabase transactions/budgets - only BudgetBuddyAI reads real Supabase data (it fetches independently, server-side). Worth unifying later.
 
 ## Security model
 
@@ -90,7 +96,7 @@ The app can:
 
 Most recent validation:
 
-- `npm run lint` passed (2026-07-20)
+- `npm run lint` last confirmed passing 2026-07-20; not re-verified in this sandbox on 2026-07-21 - `node_modules` here was installed on Windows (`@rolldown/binding-win32-x64-msvc` present, no Linux binding), so `npm run build` and `npx vitest run` both fail immediately with a native-binding error, and `eslint` itself times out (a single file load of `eslint-plugin-react-hooks` alone takes ~14s in this sandbox, and the full run exceeds the sandbox's 45s per-command cap). All three changes this session (`RecentTransactions.jsx`, `TransactionsPage.jsx`) were reviewed by hand instead - balanced JSX, no conditional hook calls, single `useState` used unconditionally. Please run `npm run lint` and `npm run build` locally to confirm before merging.
 - `npm run build` last confirmed passing 2026-07-19; not re-verified since (Vite/rolldown build tool has a native-module issue in the AI sandbox environment specifically, unrelated to app code - not expected to affect a normal machine)
 - Backend: user ran `pip install -r backend/requirements.txt` and `uvicorn app.main:app --reload --port 8000` locally (outside the AI sandbox, which can't reach PyPI or Azure) - booted successfully, `/api/health` returned `supabaseConfigured: true, azureAiConfigured: true`
 - End-to-end live test (2026-07-20): signed in via the real Supabase project, asked "Ask Budget Buddy" a question through the running frontend + backend, got a real answer back from Azure AI Foundry (`gpt-5-mini`). Confirms the full chain: Supabase auth -> JWKS token verification -> RLS-scoped Supabase query -> Azure AI Foundry call -> response rendered in the UI.
@@ -101,16 +107,18 @@ Known warning:
 
 ## Git status summary
 
-Working on branch `feature/savings-goals-supabase-sync`, ahead of `origin/main`. Latest commits: Supabase sync for savings goals, line-ending normalization, themed dropdown/number-input fixes, the `gpt-5.6-luna` model fix, the new FastAPI + Azure AI Foundry backend (built, then corrected twice against the real live deployment - endpoint shape and JWT verification method), and removal of the unused OpenAI Edge Function path. Not yet merged into `main` or pushed.
+Working on branch `feature/savings-goals-supabase-sync`, ahead of `origin/main`. Latest commits: Supabase sync for savings goals, line-ending normalization, themed dropdown/number-input fixes, the `gpt-5.6-luna` model fix, the new FastAPI + Azure AI Foundry backend (built, then corrected twice against the real live deployment - endpoint shape and JWT verification method), removal of the unused OpenAI Edge Function path, moving BudgetBuddyAI to its own chat page, DBS/POSB CSV import support, transaction list pagination, an uncategorized-transactions quick filter, and a Vite-boilerplate cleanup pass.
 
 Other local branches present: `codex/savings-goals-sync`, `codex/subscription-reminders`, `backup/before-squash-b1ad09d`.
 
-Note: two stray files may exist locally - `src/services/aiInsightsService.js.deleted` and `supabase/functions/generate-insights/index.ts.deleted`. These are leftovers from a sandbox filesystem quirk that blocked true file deletion (renamed instead of removed so git would still track the deletion correctly); they're untracked and safe to delete manually.
+The GitHub remote (`https://github.com/NeO-2138/ai-finance-copilot.git`) is configured, but this sandbox's network cannot reach github.com to push (proxy returns 403 on CONNECT) - pushing has to happen from your own machine (`git push origin feature/savings-goals-supabase-sync`).
+
+Note: four stray files may exist locally - `src/App.css.deleted`, `src/assets/hero.png.deleted`, `src/assets/react.svg.deleted`, `src/assets/vite.svg.deleted`. Same sandbox filesystem quirk as before (true delete isn't possible, so they're renamed instead of removed so git still tracks the deletion correctly); they're untracked and safe to delete manually.
 
 ## Recommended next tasks
 
-1. Delete the two stray `.deleted` files mentioned above.
-2. Open a pull request for `feature/savings-goals-supabase-sync` into `main` and merge.
+1. Push `feature/savings-goals-supabase-sync` to GitHub from your own machine, then open a pull request into `main` and merge.
+2. Delete the four stray `.deleted` files mentioned above.
 3. Unify the rule-based insights/charts with live Supabase data instead of local demo data (see "Not done yet").
-4. Add stronger loading and error states around Supabase sync, and dedicated automated tests.
+4. Add stronger loading and error states around Supabase sync, and automated backend tests.
 5. Prepare deployment settings for both frontend (Vercel) and backend (Azure App Service / Container Apps / Railway), then run full browser QA before production deployment.
