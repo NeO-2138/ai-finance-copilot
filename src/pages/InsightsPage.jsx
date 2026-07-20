@@ -1,15 +1,10 @@
 import { lazy, Suspense } from "react";
 import AiInsightPreview from "../components/insights/AiInsightPreview";
-import AskBudgetBuddy from "../components/insights/AskBudgetBuddy";
 import {
   budgetCategories as initialBudgetCategories,
   recentTransactions,
 } from "../data/dashboardData";
 import useLocalStorageState from "../hooks/useLocalStorageState";
-import {
-  askBudgetAssistant,
-  isBudgetAssistantConfigured,
-} from "../services/budgetAssistantService";
 import {
   createBudgetActualData,
   createIncomeExpenseData,
@@ -41,7 +36,7 @@ function ChartSkeleton() {
   );
 }
 
-function InsightsPage({ authSession }) {
+function InsightsPage({ onPageChange }) {
   const [transactions] = useLocalStorageState(
     "budget-buddy-transactions",
     recentTransactions,
@@ -57,32 +52,31 @@ function InsightsPage({ authSession }) {
   const budgetActualData = createBudgetActualData(budgetCategories);
   const insights = createFinancialInsights(transactions, budgetCategories);
 
-  const canAskBudgetBuddy =
-    isBudgetAssistantConfigured && Boolean(authSession?.session?.access_token);
-  const askDisabledReason = !isBudgetAssistantConfigured
-    ? "Set VITE_BACKEND_URL and deploy the backend to enable this."
-    : "Sign in to ask Budget Buddy about your real transactions and budgets.";
-
-  function handleAskBudgetBuddy(question) {
-    return askBudgetAssistant({
-      accessToken: authSession?.session?.access_token,
-      question,
-    });
-  }
-
   return (
     <main className="mx-auto w-full max-w-7xl px-6 pb-10 lg:px-8">
       <section className="rounded-[2rem] border border-white/10 bg-white/[0.06] p-6 sm:p-8">
-        <p className="mb-4 inline-flex rounded-full bg-violet-400/10 px-4 py-2 text-sm font-medium text-violet-300">
-          Charts and insights
-        </p>
-        <h1 className="text-4xl font-black tracking-tight sm:text-5xl">
-          See your money patterns clearly.
-        </h1>
-        <p className="mt-4 text-lg leading-8 text-slate-300">
-          Budget Buddy uses normal code to calculate totals and charts. AI can
-          explain patterns later, but it is not the source of truth for money.
-        </p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="mb-4 inline-flex rounded-full bg-violet-400/10 px-4 py-2 text-sm font-medium text-violet-300">
+              Charts and insights
+            </p>
+            <h1 className="text-4xl font-black tracking-tight sm:text-5xl">
+              See your money patterns clearly.
+            </h1>
+            <p className="mt-4 text-lg leading-8 text-slate-300">
+              Budget Buddy uses normal code to calculate totals and charts. AI
+              can explain patterns later, but it is not the source of truth
+              for money.
+            </p>
+          </div>
+          <button
+            className="shrink-0 rounded-full bg-cyan-300 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-cyan-200"
+            onClick={() => onPageChange?.("budgetBuddyAi")}
+            type="button"
+          >
+            Chat with BudgetBuddyAI
+          </button>
+        </div>
       </section>
 
       <Suspense
@@ -105,11 +99,6 @@ function InsightsPage({ authSession }) {
 
       <div className="mt-6">
         <AiInsightPreview insights={insights} />
-        <AskBudgetBuddy
-          canAsk={canAskBudgetBuddy}
-          disabledReason={askDisabledReason}
-          onAskQuestion={handleAskBudgetBuddy}
-        />
       </div>
     </main>
   );

@@ -2,6 +2,7 @@ import { useState } from "react";
 import AppHeader from "./components/layout/AppHeader";
 import useAuthSession from "./hooks/useAuthSession";
 import AuthPage from "./pages/AuthPage";
+import BudgetBuddyAiPage from "./pages/BudgetBuddyAiPage";
 import BudgetsPage from "./pages/BudgetsPage";
 import DashboardPage from "./pages/DashboardPage";
 import InsightsPage from "./pages/InsightsPage";
@@ -16,6 +17,7 @@ const pageComponents = {
   savings: SavingsPage,
   subscriptions: SubscriptionsPage,
   insights: InsightsPage,
+  budgetBuddyAi: BudgetBuddyAiPage,
   auth: AuthPage,
 };
 

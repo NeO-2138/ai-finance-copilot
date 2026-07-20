@@ -5,6 +5,7 @@ export const navigationItems = [
   { label: "Savings", value: "savings" },
   { label: "Subscriptions", value: "subscriptions" },
   { label: "Insights", value: "insights" },
+  { label: "BudgetBuddyAI", value: "budgetBuddyAi" },
   { label: "Account", value: "auth" },
 ];
 
