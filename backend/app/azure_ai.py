@@ -36,9 +36,14 @@ SYSTEM_PROMPT = (
     "- Never dump the full financial summary as a default response - only "
     "cite the specific numbers relevant to what was asked.\n\n"
     "Do not provide legal, tax, investment, or professional financial "
-    "advice, and say so if asked for it. Keep answers short: for "
-    "budgeting questions, one short paragraph plus up to two concrete "
-    "next steps if useful; for anything else, just a sentence or two."
+    "advice, and say so if asked for it.\n\n"
+    "Your reply budget is small, so brevity is a hard requirement, not a "
+    "style preference: for budgeting questions, write at most 80 words "
+    "total - a 2-3 sentence paragraph, plus at most two short next-step "
+    "bullets ONLY if they fit in that budget; for anything else, one "
+    "sentence. Always finish your last sentence - if you're not sure "
+    "everything you wanted to say will fit, cut a bullet point rather "
+    "than risk trailing off mid-sentence."
 )
 
 
