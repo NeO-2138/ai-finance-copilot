@@ -1,0 +1,44 @@
+name: Deploy backend to Azure Container Apps
+
+# Runs after CI passes on main, and only if the backend actually changed.
+# Requires the Azure Container App to already exist (see
+# backend/README.md's "Deployment" section for the one-time
+# `az containerapp up` setup) and these repo secrets to be set under
+# Settings -> Secrets and variables -> Actions:
+#   AZURE_CREDENTIALS      - output of:
+#     az ad sp create-for-rbac --name budget-buddy-deploy \
+#       --role contributor \
+#       --scopes /subscriptions/<sub-id>/resourceGroups/budget-buddy-rg \
+#       --sdk-auth
+#   AZURE_RESOURCE_GROUP    - e.g. budget-buddy-rg
+#   AZURE_CONTAINER_APP     - e.g. budget-buddy-api
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/deploy-backend.yml"
+  workflow_dispatch: {}
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Build and deploy to Container Apps
+        uses: azure/CLI@v2
+        with:
+          inlineScript: |
+            az extension add --name containerapp --upgrade
+            az containerapp up \
+              --name ${{ secrets.AZURE_CONTAINER_APP }} \
+              --resource-group ${{ secrets.AZURE_RESOURCE_GROUP }} \
+              --source ./backend
