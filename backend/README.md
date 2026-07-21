@@ -76,9 +76,74 @@ no code changes.
   Body: `{"question": "Can I afford a $1,500 vacation next month?"}`.
   Response: `{"answer": "..."}`.
 
-## Deployment
+## Deployment (Azure Container Apps)
 
-Not deployed yet. Options once ready: Azure App Service, Azure Container
-Apps (`Dockerfile` included), or Railway. Set the same environment
-variables from `.env` in whichever platform you choose, and set
-`ALLOWED_ORIGINS` to your deployed frontend URL.
+Uses the `Dockerfile` in this folder. The `az containerapp up` command
+below creates everything needed (resource group, Container Apps
+environment, Azure Container Registry, and the app itself) from your
+local source in one step - convenient for a first deploy; you can swap
+in a CI/CD pipeline later that builds and pushes the image on every
+push to `main` instead.
+
+1. Install the Azure CLI, then sign in:
+
+   ```bash
+   az login
+   az extension add --name containerapp --upgrade
+   ```
+
+2. From the `backend/` folder, deploy:
+
+   ```bash
+   az containerapp up \
+     --name budget-buddy-api \
+     --resource-group budget-buddy-rg \
+     --location eastus \
+     --source .
+   ```
+
+   This builds the `Dockerfile` in Azure, pushes it to a new Azure
+   Container Registry, and creates the Container App. It prints the
+   app's public URL (`https://budget-buddy-api.<random>.<region>.azurecontainerapps.io`)
+   when done.
+
+3. Set the real environment variables (same values as `backend/.env`,
+   but with `ALLOWED_ORIGINS` pointing at your deployed frontend, e.g.
+   the Vercel URL):
+
+   ```bash
+   az containerapp update \
+     --name budget-buddy-api \
+     --resource-group budget-buddy-rg \
+     --set-env-vars \
+       SUPABASE_URL=secretref:supabase-url \
+       SUPABASE_ANON_KEY=secretref:supabase-anon-key \
+       AZURE_AI_FOUNDRY_ENDPOINT=secretref:azure-endpoint \
+       AZURE_AI_FOUNDRY_API_KEY=secretref:azure-api-key \
+       AZURE_AI_FOUNDRY_MODEL_DEPLOYMENT=gpt-5-mini \
+       ALLOWED_ORIGINS=https://your-app.vercel.app
+   ```
+
+   Register the `secretref:` values first with `az containerapp secret
+   set` so the API key never ends up in shell history or CLI output -
+   see `az containerapp secret set --help`. Values without a secret
+   (like the model deployment name and allowed origins) can be passed
+   as plain `KEY=value`.
+
+4. Redeploy after code changes:
+
+   ```bash
+   az containerapp up \
+     --name budget-buddy-api \
+     --resource-group budget-buddy-rg \
+     --source .
+   ```
+
+5. Update the frontend's `VITE_BACKEND_URL` (in Vercel's environment
+   variables) to the Container App's URL from step 2, and redeploy the
+   frontend.
+
+Other options if you'd rather not use Azure Container Apps: Azure App
+Service (deploys from source instead of the `Dockerfile` directly, more
+manual Python runtime config), or Railway (connects straight to the
+GitHub repo and builds the same `Dockerfile` automatically on push).

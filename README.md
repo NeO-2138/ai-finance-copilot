@@ -193,6 +193,33 @@ format. DBS imports don't include a spending category, so they land as
 `Uncategorized` - the Transactions page flags these with a "Review them"
 shortcut so they're easy to sort afterward.
 
+## Deployment (Vercel)
+
+The frontend is a static Vite build with no server-side routing, so
+Vercel's automatic framework detection handles it with no extra
+config file needed:
+
+1. Push this repo to GitHub, then in Vercel: **Add New -> Project ->
+   Import** your repo.
+2. Vercel auto-detects "Vite" - default Build Command (`npm run
+   build` / `vite build`) and Output Directory (`dist`) are correct as-is.
+3. Add these Environment Variables (Project Settings -> Environment
+   Variables), same values as your `.env.local`:
+
+   ```text
+   VITE_SUPABASE_URL=
+   VITE_SUPABASE_PUBLISHABLE_KEY=
+   VITE_BACKEND_URL=<your deployed backend URL, e.g. from Azure Container Apps>
+   ```
+
+4. Deploy. On every push to `main`, Vercel rebuilds and redeploys
+   automatically - no separate GitHub Actions step needed for the
+   frontend.
+5. Once deployed, go back to the backend and set its
+   `ALLOWED_ORIGINS` to the Vercel URL Vercel gives you (see
+   `backend/README.md`), or the backend's CORS policy will reject
+   requests from the deployed site.
+
 ## Security notes
 
 - Never commit `.env.local`, `backend/.env`, or real secret values.
@@ -203,11 +230,11 @@ shortcut so they're easy to sort afterward.
 
 ## Current roadmap
 
-1. Add stronger loading and error states for Supabase sync.
-2. Add form validation polish and confirmation states.
-3. Add more component and interaction tests (frontend and backend).
-4. Open a pull request for the current feature branch into `main` and merge.
-5. Prepare production deployment for both frontend (Vercel) and backend (Azure App Service / Container Apps / Railway).
+1. Open a pull request for the current feature branch into `main` and merge.
+2. Deploy the backend to Azure Container Apps and the frontend to Vercel (see the Deployment sections above and `backend/README.md`).
+3. Add stronger loading and error states for Supabase sync.
+4. Add form validation polish and confirmation states.
+5. Unify the rule-based insights/charts with live Supabase data instead of local demo data.
 
 ## License
 

@@ -70,12 +70,17 @@ The app can:
 - Removed the OpenAI-via-Supabase-Edge-Function insight path (`supabase/functions/generate-insights`, `src/services/aiInsightsService.js`, and the "OpenAI coach" UI block) - it was never deployed and is superseded by the Azure AI Foundry backend
 - DBS/POSB CSV import (`src/components/transactions/TransactionCsvImport.jsx`) - detects the bank's header by column name (not fixed position) so a reordered/renamed column doesn't silently break it; verified against a real 681-row DBS export with zero parse errors
 - Removed unused Vite/CRA boilerplate: `src/App.css`, `src/assets/vite.svg`, `src/assets/react.svg`, `src/assets/hero.png` (none were imported anywhere)
+- Backend pytest suite (`backend/tests/`) - covers `finance.py` math, `auth.py` JWT verification branches (missing token, unconfigured Supabase, invalid/expired signature, missing subject claim), `azure_ai.py` request/response handling, and the `/api/insights/ask` + `/api/health` endpoints via `TestClient` with mocked Supabase/Azure calls. Written by hand-reviewing every call signature against the real source since this sandbox can't reach PyPI to actually run pytest - run `pip install -r backend/requirements-dev.txt && pytest` locally to confirm.
+- `.github/workflows/ci.yml` - runs frontend lint/test/build and backend pytest on every push/PR to `main`
+- `.github/workflows/deploy-backend.yml` - builds and deploys the backend to Azure Container Apps on push to `main` (needs `AZURE_CREDENTIALS`, `AZURE_RESOURCE_GROUP`, `AZURE_CONTAINER_APP` repo secrets once the Container App exists)
+- Backend `Dockerfile` now honors `$PORT` if set (falls back to 8000), and `backend/.dockerignore` keeps `.venv`/tests/secrets out of the image
+- Documented concrete deployment steps for both halves: Azure Container Apps (`backend/README.md`, `az containerapp up`) and Vercel (root `README.md`, auto-detected Vite build)
 
 ## Not done yet
 
-- Production deployment (frontend or backend)
+- Production deployment (frontend or backend) - config and docs are ready, actual live deployment hasn't happened yet
 - Full browser QA (beyond the one manual end-to-end test of BudgetBuddyAI)
-- Automated backend tests (frontend already has Vitest unit tests for `chartData`, `financeCalculations`, `insightRules`, `savingsGoals`, `subscriptions` - the backend has none yet)
+- Confirming the new backend pytest suite actually passes (written this session but never executed - this sandbox can't reach PyPI to install pytest)
 - Stronger loading, empty, and error states across every sync action
 - Chart code-splitting to reduce bundle size
 - More complete responsive polish
@@ -117,8 +122,9 @@ Note: four stray files may exist locally - `src/App.css.deleted`, `src/assets/he
 
 ## Recommended next tasks
 
-1. Push `feature/savings-goals-supabase-sync` to GitHub from your own machine, then open a pull request into `main` and merge.
-2. Delete the four stray `.deleted` files mentioned above.
-3. Unify the rule-based insights/charts with live Supabase data instead of local demo data (see "Not done yet").
-4. Add stronger loading and error states around Supabase sync, and automated backend tests.
-5. Prepare deployment settings for both frontend (Vercel) and backend (Azure App Service / Container Apps / Railway), then run full browser QA before production deployment.
+1. Run `pip install -r backend/requirements-dev.txt && pytest` locally to confirm the new backend test suite actually passes.
+2. Push `feature/savings-goals-supabase-sync` to GitHub from your own machine, then open a pull request into `main` and merge (this also turns on `ci.yml` for real).
+3. Deploy: `az containerapp up` for the backend (see `backend/README.md`), then import the repo into Vercel for the frontend (see root `README.md`) and point `VITE_BACKEND_URL` / `ALLOWED_ORIGINS` at each other.
+4. Wire up `deploy-backend.yml`'s three repo secrets once the Container App exists, so backend deploys become automatic on push to `main`.
+5. Delete the four stray `.deleted` files mentioned above.
+6. Unify the rule-based insights/charts with live Supabase data instead of local demo data (see "Not done yet"), then run full browser QA.
