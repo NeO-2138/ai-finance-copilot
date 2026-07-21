@@ -76,7 +76,54 @@ no code changes.
   Body: `{"question": "Can I afford a $1,500 vacation next month?"}`.
   Response: `{"answer": "..."}`.
 
-## Deployment (Azure Container Apps)
+## Deployment (Azure Container Apps) - Portal walkthrough
+
+Prefer clicking through the Azure Portal instead of the CLI? Here's the
+same result done that way:
+
+1. Go to [portal.azure.com](https://portal.azure.com), search
+   **Container Apps** in the top search bar, select it, then
+   **Create > Container App**.
+2. **Basics** tab: Resource group -> **Create new**, e.g.
+   `budget-buddy-rg`. Container app name: `budget-buddy-api`.
+   Deployment source: **Container image**. Under Container Apps
+   environment, pick a region near you and leave the environment on
+   its default value.
+3. Select **Next: Container**, then **Use quickstart image** (you'll
+   swap this for the real backend in the next step - Azure needs the
+   app to exist before it can connect it to a repo).
+4. **Review + create -> Create**. Wait for "Your deployment is
+   complete", then **Go to resource**.
+5. On the container app's page, open the **Continuous deployment**
+   item in the left sidebar. Connect your GitHub account, select this
+   repo and the `main` branch, and set the Dockerfile location to
+   `backend/Dockerfile` (it isn't in the repo root). Leave "Service
+   principal" on **Create new**, then **Start continuous deployment**.
+   Azure builds the image from `backend/Dockerfile`, deploys it, and
+   commits its own GitHub Actions workflow file into
+   `.github/workflows/` to keep redeploying on every push to `main`.
+6. Once that first deploy finishes, open **Containers** in the
+   sidebar (or **Application** -> **Containers**) -> **Edit and
+   deploy** -> the **Environment variables** tab, and add the same
+   values from `backend/.env`:
+
+   ```text
+   SUPABASE_URL
+   SUPABASE_ANON_KEY
+   AZURE_AI_FOUNDRY_ENDPOINT
+   AZURE_AI_FOUNDRY_API_KEY
+   AZURE_AI_FOUNDRY_MODEL_DEPLOYMENT
+   ALLOWED_ORIGINS   (set this to your Vercel URL once you have it)
+   ```
+
+   For the two secret-like values (Supabase anon key, Azure API key),
+   use **Reference a secret** and create the secret first under
+   **Settings -> Secrets** rather than pasting them as plain env vars.
+   Save, which creates a new revision with the updated config.
+7. Copy the **Application Url** from the container app's Overview
+   page - that's your `VITE_BACKEND_URL` for the frontend.
+
+## Deployment (Azure Container Apps) - CLI walkthrough
 
 Uses the `Dockerfile` in this folder. The `az containerapp up` command
 below creates everything needed (resource group, Container Apps

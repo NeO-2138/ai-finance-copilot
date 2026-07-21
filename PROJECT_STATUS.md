@@ -72,7 +72,7 @@ The app can:
 - Removed unused Vite/CRA boilerplate: `src/App.css`, `src/assets/vite.svg`, `src/assets/react.svg`, `src/assets/hero.png` (none were imported anywhere)
 - Backend pytest suite (`backend/tests/`) - covers `finance.py` math, `auth.py` JWT verification branches (missing token, unconfigured Supabase, invalid/expired signature, missing subject claim), `azure_ai.py` request/response handling, and the `/api/insights/ask` + `/api/health` endpoints via `TestClient` with mocked Supabase/Azure calls. Written by hand-reviewing every call signature against the real source since this sandbox can't reach PyPI to actually run pytest - run `pip install -r backend/requirements-dev.txt && pytest` locally to confirm.
 - `.github/workflows/ci.yml` - runs frontend lint/test/build and backend pytest on every push/PR to `main`
-- `.github/workflows/deploy-backend.yml` - builds and deploys the backend to Azure Container Apps on push to `main` (needs `AZURE_CREDENTIALS`, `AZURE_RESOURCE_GROUP`, `AZURE_CONTAINER_APP` repo secrets once the Container App exists)
+- Backend deploys via Azure Container Apps' own **Continuous deployment** blade (Portal-based, no manual GitHub Actions secrets needed) - it generates and manages its own workflow file once connected. An earlier hand-written `deploy-backend.yml` (secrets-based) was removed to avoid a duplicate/conflicting deploy workflow.
 - Backend `Dockerfile` now honors `$PORT` if set (falls back to 8000), and `backend/.dockerignore` keeps `.venv`/tests/secrets out of the image
 - Documented concrete deployment steps for both halves: Azure Container Apps (`backend/README.md`, `az containerapp up`) and Vercel (root `README.md`, auto-detected Vite build)
 
@@ -125,6 +125,6 @@ Note: four stray files may exist locally - `src/App.css.deleted`, `src/assets/he
 1. Run `pip install -r backend/requirements-dev.txt && pytest` locally to confirm the new backend test suite actually passes.
 2. Push `feature/savings-goals-supabase-sync` to GitHub from your own machine, then open a pull request into `main` and merge (this also turns on `ci.yml` for real).
 3. Deploy: `az containerapp up` for the backend (see `backend/README.md`), then import the repo into Vercel for the frontend (see root `README.md`) and point `VITE_BACKEND_URL` / `ALLOWED_ORIGINS` at each other.
-4. Wire up `deploy-backend.yml`'s three repo secrets once the Container App exists, so backend deploys become automatic on push to `main`.
+4. Create the Container App in the Azure Portal, then connect its Continuous Deployment blade to this repo/`main` with Dockerfile path `backend/Dockerfile` (see `backend/README.md`'s Portal walkthrough) so backend deploys become automatic on push to `main`.
 5. Delete the four stray `.deleted` files mentioned above.
 6. Unify the rule-based insights/charts with live Supabase data instead of local demo data (see "Not done yet"), then run full browser QA.
