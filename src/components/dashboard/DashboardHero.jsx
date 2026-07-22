@@ -1,4 +1,4 @@
-function DashboardHero() {
+function DashboardHero({ onAddTransaction }) {
   return (
     <section
       id="dashboard"
@@ -17,7 +17,11 @@ function DashboardHero() {
             suggestions that help you stay in control.
           </p>
         </div>
-        <button className="rounded-full bg-emerald-400 px-6 py-3 font-bold text-slate-950 shadow-lg shadow-emerald-950/40 transition hover:bg-emerald-300">
+        <button
+          className="rounded-full bg-emerald-400 px-6 py-3 font-bold text-slate-950 shadow-lg shadow-emerald-950/40 transition hover:bg-emerald-300"
+          onClick={onAddTransaction}
+          type="button"
+        >
           Add transaction
         </button>
       </div>

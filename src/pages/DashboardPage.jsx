@@ -11,7 +11,7 @@ import useLocalStorageState from "../hooks/useLocalStorageState";
 import { createSummaryCards } from "../utils/financeCalculations";
 import { createFinancialInsights } from "../utils/insightRules";
 
-function DashboardPage() {
+function DashboardPage({ onPageChange }) {
   const [transactions] = useLocalStorageState(
     "budget-buddy-transactions",
     recentTransactions,
@@ -26,7 +26,7 @@ function DashboardPage() {
   return (
     <main className="mx-auto grid w-full max-w-7xl gap-6 px-6 pb-10 lg:grid-cols-[1.35fr_0.65fr] lg:px-8">
       <section className="space-y-6">
-        <DashboardHero />
+        <DashboardHero onAddTransaction={() => onPageChange?.("transactions")} />
         <SummaryGrid summaryCards={summaryCards} />
         <RecentTransactions
           description="Your latest saved local transactions."
