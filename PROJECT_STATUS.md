@@ -1,6 +1,6 @@
 # Budget Buddy Project Status
 
-Inspection date: 2026-07-23
+Inspection date: 2026-07-24
 
 ## Product goal
 
@@ -27,7 +27,7 @@ The app can:
 - Track savings goals locally
 - Persist local demo data in the browser
 - Calculate dashboard totals from transaction data
-- Show charts for spending, income vs expenses, trends, and budget progress
+- Show charts for spending, income vs expenses, trends, and budget progress, sourced from live Supabase data when signed in (falls back to local demo data otherwise)
 - Generate rule-based insight cards from transactions and budgets
 - Answer free-text budgeting questions ("Can I afford a $1,500 vacation next month?") on a dedicated BudgetBuddyAI chat page, through a FastAPI backend that fetches the user's real transactions/budgets from Supabase and calls Azure AI Foundry
 - Scaffold Supabase auth, profile sync, transaction sync, budget sync, savings goal sync, database tables, and RLS policies
@@ -75,7 +75,8 @@ The app can:
 - Removed unused Vite/CRA boilerplate: `src/App.css`, `src/assets/vite.svg`, `src/assets/react.svg`, `src/assets/hero.png` (none were imported anywhere)
 - Backend pytest suite (`backend/tests/`) - covers `finance.py` math, `auth.py` JWT verification branches (missing token, unconfigured Supabase, invalid/expired signature, missing subject claim), `azure_ai.py` request/response handling, and the `/api/insights/ask` + `/api/health` endpoints via `TestClient` with mocked Supabase/Azure calls. Written by hand-reviewing every call signature against the real source since this sandbox can't reach PyPI to actually run pytest - run `pip install -r backend/requirements-dev.txt && pytest` locally to confirm.
 - `.github/workflows/ci.yml` - runs frontend lint/test/build and backend pytest on every push/PR to `main`
-- Backend deploys via Azure Container Apps' own **Continuous deployment** blade (Portal-based, no manual GitHub Actions secrets needed) - it generates and manages its own workflow file once connected. An earlier hand-written `deploy-backend.yml` (secrets-based) was removed to avoid a duplicate/conflicting deploy workflow.
+- Automated backend redeploys via `.github/workflows/deploy-backend.yml` - on every push to `main` touching `backend/`, GitHub's runner builds the Docker image, pushes it to Azure Container Registry, then updates the Container App to the new image. Uses a service-principal client secret (`AZURE_CREDENTIALS`, `ACR_USERNAME`, `ACR_PASSWORD` repo secrets) rather than OIDC, since the Portal's own OIDC-based Continuous Deployment failed twice with `AADSTS700213`. One-time setup steps documented in `backend/README.md`. Frontend already auto-deploys on push via Vercel.
+- Dashboard and Insights pages now share a `useLiveFinanceData` hook (`src/hooks/useLiveFinanceData.js`) that fetches transactions and budget categories from Supabase when signed in, same fetch-then-local-fallback pattern already used by Transactions/Budgets pages - closes the gap where only BudgetBuddyAI read live data.
 - Backend `Dockerfile` now honors `$PORT` if set (falls back to 8000), and `backend/.dockerignore` keeps `.venv`/tests/secrets out of the image
 - Documented concrete deployment steps for both halves: Azure Container Apps (`backend/README.md`, `az containerapp up`) and Vercel (root `README.md`, auto-detected Vite build)
 - **Backend deployed live** to Azure Container Apps (Japan East, resource group `rg-tangnanhkyeng70-0738`, app `budget-buddy-api`, image built locally with Docker and pushed to the `budgetbuddy` Azure Container Registry - `az containerapp up --source .` couldn't be used because ACR Tasks/remote build is blocked on the Azure for Students subscription tier). Ingress target port fixed to 8000 to match the app (it defaulted to 80 from the initial quickstart placeholder and had to be corrected along with the container's health probes).
@@ -85,14 +86,12 @@ The app can:
 ## Not done yet
 
 - Full browser QA beyond the one manual production smoke test (sign-up, BudgetBuddyAI with real data) - other pages/flows (budgets, savings, subscriptions, CSV import) haven't been re-tested against the live deployment yet
-- Confirming the backend pytest suite actually passes (written earlier but never executed anywhere - this sandbox can't reach PyPI to install pytest, and it wasn't run locally either during the deployment push)
-- Automated CD for the backend - it currently has to be redeployed manually (`docker build` + `docker push` + `az containerapp update --image ...`) since the Azure Portal's GitHub-based Continuous Deployment failed with an OIDC federated-identity error (`AADSTS700213`) twice and was abandoned in favor of the manual Docker path. Frontend redeploys automatically on push to `main` via Vercel; backend does not.
-- Deleting 6 stray `.deleted` files that this sandbox couldn't actually remove from disk (see Git status summary)
+- Confirming the backend pytest suite actually passes - still never executed anywhere. This sandbox still can't reach PyPI (`pip install` gets a 403 from the proxy), so run `pip install -r backend/requirements-dev.txt && pytest` locally from `backend/`. It will also now run automatically in CI (`ci.yml`) on the next push to `main` - check the Actions tab after pushing.
+- The new `deploy-backend.yml` workflow needs its one-time GitHub secrets added (`AZURE_CREDENTIALS`, `ACR_USERNAME`, `ACR_PASSWORD`) before it can actually run - see `backend/README.md` "Deployment - automated redeploys". Until those are added, backend redeploys still need the manual `docker build`/`docker push`/`az containerapp update` sequence.
 - Stronger loading, empty, and error states across every sync action
 - Chart code-splitting to reduce bundle size
 - More complete responsive polish
 - Real bank account linking (Plaid-style) - researched for Singapore/DBS specifically; no aggregator integration is practical for a solo developer right now, so CSV import is the supported path instead
-- The rule-based insight cards and charts on the Insights/Dashboard pages still read from browser-local demo data (`useLocalStorageState`), not the live Supabase transactions/budgets - only BudgetBuddyAI reads real Supabase data (it fetches independently, server-side). Worth unifying later.
 
 ## Security model
 
@@ -111,7 +110,8 @@ Most recent validation:
 - **Production end-to-end test (2026-07-23)**: signed up a new account on the live Vercel frontend, confirmed Supabase auth works against production env vars, then asked BudgetBuddyAI "Can I afford a $1,500 vacation next month?" on the live site and got a grounded answer using real numbers ("$925.17 available... Transport is already over budget"). Confirms the complete production chain: Vercel -> Azure Container Apps backend -> JWKS token verification -> RLS-scoped Supabase query -> Azure AI Foundry call -> response rendered in the UI.
 - `az containerapp` deployment verified directly: `GET /api/health` on the production backend URL returns `{"status":"ok","supabaseConfigured":true,"azureAiConfigured":true}`.
 - `npm run lint` last confirmed passing 2026-07-20; not re-verified since in any sandbox - `node_modules` in this AI sandbox was installed on Windows (`@rolldown/binding-win32-x64-msvc` present, no Linux binding), so `npm run build` and `npx vitest run` fail immediately there with a native-binding error, and `eslint` itself times out in that environment. The frontend changes since then (`RecentTransactions.jsx`, `TransactionsPage.jsx`, `Select.jsx`, `DashboardHero.jsx`, `DashboardPage.jsx`) were reviewed by hand instead, and the Vercel production build itself succeeded (confirms `npm run build` works fine on a real machine - the sandbox issue was never about the code). Worth running `npm run lint` locally at some point to confirm cleanly.
-- Backend pytest suite: still never executed anywhere (see "Not done yet") - the fact that the deployed backend works correctly in production is strong indirect evidence the core logic is sound, but the tests themselves remain unverified.
+- Backend pytest suite: still never executed anywhere (see "Not done yet") - the fact that the deployed backend works correctly in production is strong indirect evidence the core logic is sound, but the tests themselves remain unverified. `backend/app/__init__.py`, `backend/app/routers/__init__.py`, and `backend/tests/__init__.py` were found missing from disk on 2026-07-24 (likely deleted by hand at some point) and restored from git - their absence would have broken `pytest` test collection, so this was worth fixing before treating "run pytest" as a simple next step.
+- `npm run lint` re-confirmed passing 2026-07-24. `npm run build` still can't be verified in this sandbox (same `@rolldown/binding-linux-x64-gnu` native-binding gap as before - `node_modules` here only has the Windows binding) - not a code issue, just this sandbox's environment.
 
 Known warning:
 
@@ -119,19 +119,16 @@ Known warning:
 
 ## Git status summary
 
-`feature/savings-goals-supabase-sync` was merged into `main` and pushed; `main` is the deployed branch on both Vercel (auto-deploy on push) and Azure Container Apps (manual redeploy, see "Not done yet"). Latest work on `main`: Supabase sync for savings goals, the FastAPI + Azure AI Foundry backend, removal of the unused OpenAI Edge Function path, BudgetBuddyAI's own chat page, DBS/POSB CSV import, transaction list pagination, an uncategorized-transactions quick filter, a Vite-boilerplate cleanup pass, the backend pytest suite, CI (`ci.yml`), deployment docs, the dashboard "Add transaction" button fix, the BudgetBuddyAI reply-truncation fix, and the full production deployment itself (backend port/probe fixes, `.vercelignore`/`vercel.json`/Framework Preset fixes, non-Sensitive env vars, `ALLOWED_ORIGINS` cross-wiring).
+`feature/savings-goals-supabase-sync` was merged into `main` and pushed; `main` is the deployed branch on both Vercel (auto-deploy on push) and Azure Container Apps (auto-deploy once `deploy-backend.yml`'s secrets are added, manual `docker build`/`push`/`az containerapp update` until then - see "Not done yet"). Latest work on `main` (as of 2026-07-24, not yet pushed - this sandbox can't reach github.com): the `useLiveFinanceData` hook wiring Dashboard/Insights to live Supabase data, and `.github/workflows/deploy-backend.yml` plus its `backend/README.md` setup docs. Earlier pushed work: Supabase sync for savings goals, the FastAPI + Azure AI Foundry backend, removal of the unused OpenAI Edge Function path, BudgetBuddyAI's own chat page, DBS/POSB CSV import, transaction list pagination, an uncategorized-transactions quick filter, a Vite-boilerplate cleanup pass, the backend pytest suite, CI (`ci.yml`), deployment docs, the dashboard "Add transaction" button fix, the BudgetBuddyAI reply-truncation fix, and the full production deployment itself (backend port/probe fixes, `.vercelignore`/`vercel.json`/Framework Preset fixes, non-Sensitive env vars, `ALLOWED_ORIGINS` cross-wiring).
 
 Other local branches present: `codex/savings-goals-sync`, `codex/subscription-reminders`, `backup/before-squash-b1ad09d`.
 
-The GitHub remote is `https://github.com/Neoodle/ai-finance-copilot.git` (username changed from `NeO-2138` to `Neoodle` at some point - the old URL still works via GitHub's redirect, but run `git remote set-url origin https://github.com/Neoodle/ai-finance-copilot.git` locally to update it). This AI sandbox's network cannot reach github.com to push (proxy returns 403 on CONNECT) - all pushes in this project happen from the user's own machine.
-
-Note: six stray files may exist locally, all safe to delete manually - `src/App.css.deleted`, `src/assets/hero.png.deleted`, `src/assets/react.svg.deleted`, `src/assets/vite.svg.deleted`, `.github/workflows/deploy-backend.yml.deleted`, `vercel.json.deleted`. Same sandbox filesystem quirk as before (true delete isn't possible from this AI sandbox, so files are renamed instead of removed so git still tracks the deletion correctly).
+The GitHub remote is `https://github.com/Neoodle/ai-finance-copilot.git` (username changed from `NeO-2138` to `Neoodle` at some point - the old URL still works via GitHub's redirect, but run `git remote set-url origin https://github.com/Neoodle/ai-finance-copilot.git` locally to update it). This AI sandbox's network cannot reach github.com to push (proxy returns 403 on CONNECT) - all pushes in this project happen from the user's own machine. **Run `git pull` then `git push` on your machine to sync the two new commits above.**
 
 ## Recommended next tasks
 
-1. Delete the six stray `.deleted` files mentioned above.
-2. Run `pip install -r backend/requirements-dev.txt && pytest` locally (from `backend/`) to finally confirm the backend test suite passes.
-3. Set up reliable backend CD - either retry Azure Portal Continuous Deployment now that some time has passed (the OIDC propagation issue may have been transient), or write a small local script/README section for the manual `docker build && docker push && az containerapp update` redeploy sequence so it's not re-derived from scratch next time.
+1. Pull the latest commits on your machine and push, so the two new commits (live-data hook, deploy-backend.yml) reach GitHub.
+2. Add the `AZURE_CREDENTIALS`, `ACR_USERNAME`, and `ACR_PASSWORD` GitHub repo secrets so `deploy-backend.yml` can actually run (steps in `backend/README.md`).
+3. Run `pip install -r backend/requirements-dev.txt && pytest` locally (from `backend/`) to finally confirm the backend test suite passes - or just push and check the Actions tab, since `ci.yml` now runs it automatically.
 4. Full manual browser QA of the live production site beyond auth + BudgetBuddyAI - budgets, savings, subscriptions, CSV import, all against the real deployed environment.
-5. Unify the rule-based insights/charts with live Supabase data instead of local demo data (see "Not done yet").
-6. Custom domain, if wanted, instead of the `.vercel.app` / `.azurecontainerapps.io` default URLs.
+5. Custom domain, if wanted, instead of the `.vercel.app` / `.azurecontainerapps.io` default URLs.
