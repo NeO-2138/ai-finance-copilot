@@ -1,0 +1,6 @@
+# Vercel only deploys the frontend from this repo - the FastAPI backend
+# is deployed separately to Azure Container Apps (see backend/README.md).
+# Without this, Vercel's zero-config detection sees backend/'s FastAPI
+# marker and treats it as a second deployable service, requiring a
+# vercel.json with a "services" block we don't actually want.
+backend
