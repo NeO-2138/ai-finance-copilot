@@ -43,11 +43,18 @@ function Select({
   const borderClass = accentBorderClasses[accent] ?? accentBorderClasses.emerald;
   const activeClass = accentActiveClasses[accent] ?? accentActiveClasses.emerald;
 
-  useEffect(() => {
+  function openDropdown() {
+    setHighlightedIndex(selectedIndex >= 0 ? selectedIndex : 0);
+    setIsOpen(true);
+  }
+
+  function toggleDropdown() {
     if (isOpen) {
-      setHighlightedIndex(selectedIndex >= 0 ? selectedIndex : 0);
+      setIsOpen(false);
+    } else {
+      openDropdown();
     }
-  }, [isOpen, selectedIndex]);
+  }
 
   useEffect(() => {
     function handlePointerDown(event) {
@@ -76,7 +83,7 @@ function Select({
         event.key === " "
       ) {
         event.preventDefault();
-        setIsOpen(true);
+        openDropdown();
       }
       return;
     }
@@ -128,7 +135,7 @@ function Select({
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         className={`mt-2 flex w-full items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-900/70 px-4 py-3 text-left text-white outline-none transition ${borderClass} ${className}`}
-        onClick={() => setIsOpen((current) => !current)}
+        onClick={toggleDropdown}
         onKeyDown={handleKeyDown}
         type="button"
       >
