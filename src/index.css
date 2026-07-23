@@ -1,1 +1,14 @@
 @import "tailwindcss";
+
+/* Hide native number input spinners so all number fields match the
+   app's dark theme instead of showing the OS-default grey arrows. */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}

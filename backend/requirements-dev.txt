@@ -1,0 +1,4 @@
+# Test-only dependencies. Not needed in the production Docker image -
+# keep them out of requirements.txt so the deployed container stays lean.
+-r requirements.txt
+pytest>=8.3

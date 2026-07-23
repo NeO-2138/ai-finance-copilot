@@ -1,3 +1,19 @@
+import Select from "../ui/Select";
+
+const typeOptions = [
+  { label: "All types", value: "all" },
+  { label: "Income", value: "income" },
+  { label: "Expense", value: "expense" },
+];
+
+const sortOptions = [
+  { label: "Newest first", value: "newest" },
+  { label: "Oldest first", value: "oldest" },
+  { label: "Highest amount", value: "highest" },
+  { label: "Lowest amount", value: "lowest" },
+  { label: "Description A-Z", value: "description" },
+];
+
 function TransactionFilters({
   categoryFilter,
   categoryOptions,
@@ -48,46 +64,38 @@ function TransactionFilters({
 
         <label className="block">
           <span className="text-sm font-medium text-slate-300">Type</span>
-          <select
-            className="mt-2 w-full rounded-2xl border border-white/10 bg-slate-900/70 px-4 py-3 text-white outline-none transition focus:border-emerald-300/70"
+          <Select
+            accent="emerald"
             onChange={(event) => onTypeFilterChange(event.target.value)}
+            options={typeOptions}
             value={typeFilter}
-          >
-            <option value="all">All types</option>
-            <option value="income">Income</option>
-            <option value="expense">Expense</option>
-          </select>
+          />
         </label>
 
         <label className="block">
           <span className="text-sm font-medium text-slate-300">Category</span>
-          <select
-            className="mt-2 w-full rounded-2xl border border-white/10 bg-slate-900/70 px-4 py-3 text-white outline-none transition focus:border-emerald-300/70"
+          <Select
+            accent="emerald"
             onChange={(event) => onCategoryFilterChange(event.target.value)}
+            options={[
+              { label: "All categories", value: "all" },
+              ...categoryOptions.map((category) => ({
+                label: category,
+                value: category,
+              })),
+            ]}
             value={categoryFilter}
-          >
-            <option value="all">All categories</option>
-            {categoryOptions.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
-          </select>
+          />
         </label>
 
         <label className="block">
           <span className="text-sm font-medium text-slate-300">Sort by</span>
-          <select
-            className="mt-2 w-full rounded-2xl border border-white/10 bg-slate-900/70 px-4 py-3 text-white outline-none transition focus:border-emerald-300/70"
+          <Select
+            accent="emerald"
             onChange={(event) => onSortChange(event.target.value)}
+            options={sortOptions}
             value={sortOption}
-          >
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="highest">Highest amount</option>
-            <option value="lowest">Lowest amount</option>
-            <option value="description">Description A-Z</option>
-          </select>
+          />
         </label>
       </div>
     </section>

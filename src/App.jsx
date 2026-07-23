@@ -2,10 +2,12 @@ import { useState } from "react";
 import AppHeader from "./components/layout/AppHeader";
 import useAuthSession from "./hooks/useAuthSession";
 import AuthPage from "./pages/AuthPage";
+import BudgetBuddyAiPage from "./pages/BudgetBuddyAiPage";
 import BudgetsPage from "./pages/BudgetsPage";
 import DashboardPage from "./pages/DashboardPage";
 import InsightsPage from "./pages/InsightsPage";
 import SavingsPage from "./pages/SavingsPage";
+import SubscriptionsPage from "./pages/SubscriptionsPage";
 import TransactionsPage from "./pages/TransactionsPage";
 
 const pageComponents = {
@@ -13,12 +15,23 @@ const pageComponents = {
   transactions: TransactionsPage,
   budgets: BudgetsPage,
   savings: SavingsPage,
+  subscriptions: SubscriptionsPage,
   insights: InsightsPage,
+  budgetBuddyAi: BudgetBuddyAiPage,
   auth: AuthPage,
 };
 
+function getInitialPage() {
+  if (typeof window === "undefined") {
+    return "dashboard";
+  }
+
+  const pageFromUrl = new URLSearchParams(window.location.search).get("page");
+  return pageComponents[pageFromUrl] ? pageFromUrl : "dashboard";
+}
+
 function App() {
-  const [activePage, setActivePage] = useState("dashboard");
+  const [activePage, setActivePage] = useState(getInitialPage);
   const authSession = useAuthSession();
   const ActivePage = pageComponents[activePage] ?? DashboardPage;
 

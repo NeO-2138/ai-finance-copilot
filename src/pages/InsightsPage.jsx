@@ -5,8 +5,6 @@ import {
   recentTransactions,
 } from "../data/dashboardData";
 import useLocalStorageState from "../hooks/useLocalStorageState";
-import { isSupabaseConfigured } from "../lib/supabaseClient";
-import { generateAiInsightSummary } from "../services/aiInsightsService";
 import {
   createBudgetActualData,
   createIncomeExpenseData,
@@ -38,7 +36,7 @@ function ChartSkeleton() {
   );
 }
 
-function InsightsPage({ authSession }) {
+function InsightsPage({ onPageChange }) {
   const [transactions] = useLocalStorageState(
     "budget-buddy-transactions",
     recentTransactions,
@@ -53,33 +51,32 @@ function InsightsPage({ authSession }) {
   const monthlyTrendData = createMonthlyTrendData(transactions);
   const budgetActualData = createBudgetActualData(budgetCategories);
   const insights = createFinancialInsights(transactions, budgetCategories);
-  const canGenerateAiInsights =
-    isSupabaseConfigured && Boolean(authSession?.user);
-  const disabledReason = !isSupabaseConfigured
-    ? "Connect Supabase first, then deploy the generate-insights Edge Function."
-    : "Sign in to generate an AI summary for your saved budget data.";
-
-  function handleGenerateAiSummary() {
-    return generateAiInsightSummary({
-      budgetCategories,
-      ruleInsights: insights,
-      transactions,
-    });
-  }
 
   return (
     <main className="mx-auto w-full max-w-7xl px-6 pb-10 lg:px-8">
       <section className="rounded-[2rem] border border-white/10 bg-white/[0.06] p-6 sm:p-8">
-        <p className="mb-4 inline-flex rounded-full bg-violet-400/10 px-4 py-2 text-sm font-medium text-violet-300">
-          Charts and insights
-        </p>
-        <h1 className="text-4xl font-black tracking-tight sm:text-5xl">
-          See your money patterns clearly.
-        </h1>
-        <p className="mt-4 text-lg leading-8 text-slate-300">
-          Budget Buddy uses normal code to calculate totals and charts. AI can
-          explain patterns later, but it is not the source of truth for money.
-        </p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="mb-4 inline-flex rounded-full bg-violet-400/10 px-4 py-2 text-sm font-medium text-violet-300">
+              Charts and insights
+            </p>
+            <h1 className="text-4xl font-black tracking-tight sm:text-5xl">
+              See your money patterns clearly.
+            </h1>
+            <p className="mt-4 text-lg leading-8 text-slate-300">
+              Budget Buddy uses normal code to calculate totals and charts. AI
+              can explain patterns later, but it is not the source of truth
+              for money.
+            </p>
+          </div>
+          <button
+            className="shrink-0 rounded-full bg-cyan-300 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-cyan-200"
+            onClick={() => onPageChange?.("budgetBuddyAi")}
+            type="button"
+          >
+            Chat with BudgetBuddyAI
+          </button>
+        </div>
       </section>
 
       <Suspense
@@ -101,12 +98,7 @@ function InsightsPage({ authSession }) {
       </Suspense>
 
       <div className="mt-6">
-        <AiInsightPreview
-          canGenerateAiInsights={canGenerateAiInsights}
-          disabledReason={disabledReason}
-          insights={insights}
-          onGenerateAiSummary={handleGenerateAiSummary}
-        />
+        <AiInsightPreview insights={insights} />
       </div>
     </main>
   );

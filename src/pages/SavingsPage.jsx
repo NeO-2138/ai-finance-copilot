@@ -1,22 +1,96 @@
+import { useEffect, useState } from "react";
+import ProtectedFeaturePrompt from "../components/auth/ProtectedFeaturePrompt";
 import SavingsGoalForm from "../components/savings/SavingsGoalForm";
 import SavingsGoalList from "../components/savings/SavingsGoalList";
 import { savingsGoals as initialSavingsGoals } from "../data/dashboardData";
 import useLocalStorageState from "../hooks/useLocalStorageState";
+import {
+  createSupabaseSavingsGoal,
+  deleteSupabaseSavingsGoal,
+  fetchSupabaseSavingsGoals,
+} from "../services/savingsGoalsService";
 import { formatCurrency } from "../utils/financeCalculations";
 import { calculateTotalSavingsProgress } from "../utils/savingsGoals";
 
-function SavingsPage() {
+function SavingsPage({ authSession, onPageChange }) {
+  const requiresSignIn =
+    authSession?.isSupabaseConfigured &&
+    !authSession.isAuthLoading &&
+    !authSession.user;
   const [savingsGoals, setSavingsGoals] = useLocalStorageState(
     "budget-buddy-savings-goals",
     initialSavingsGoals,
   );
+  const [storageMode, setStorageMode] = useState("local");
+  const [syncStatus, setSyncStatus] = useState("Checking savings storage...");
+  const [syncError, setSyncError] = useState("");
   const totalProgress = calculateTotalSavingsProgress(savingsGoals);
 
-  function handleAddGoal(goal) {
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadSupabaseSavingsGoals() {
+      try {
+        const result = await fetchSupabaseSavingsGoals();
+
+        if (!isMounted) {
+          return;
+        }
+
+        if (!result.isConnected) {
+          setStorageMode("local");
+          setSyncStatus(
+            "Using browser storage. Configure Supabase and sign in to sync savings goals.",
+          );
+          return;
+        }
+
+        setSavingsGoals(result.savingsGoals);
+        setStorageMode("supabase");
+        setSyncStatus(
+          "Connected to Supabase. Savings goals are saved to your account.",
+        );
+      } catch (error) {
+        if (!isMounted) {
+          return;
+        }
+
+        setStorageMode("local");
+        setSyncError(error.message);
+        setSyncStatus(
+          "Supabase could not load savings goals, so browser storage is still active.",
+        );
+      }
+    }
+
+    loadSupabaseSavingsGoals();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [setSavingsGoals]);
+
+  async function handleAddGoal(goal) {
+    setSyncError("");
+
+    if (storageMode === "supabase") {
+      try {
+        const savedGoal = await createSupabaseSavingsGoal(goal);
+        setSavingsGoals((currentGoals) => [savedGoal, ...currentGoals]);
+        return;
+      } catch (error) {
+        setSyncError(error.message);
+        setStorageMode("local");
+        setSyncStatus(
+          "Supabase save failed, so this browser switched back to local storage.",
+        );
+      }
+    }
+
     setSavingsGoals((currentGoals) => [goal, ...currentGoals]);
   }
 
-  function handleDeleteGoal(goalId) {
+  async function handleDeleteGoal(goalId) {
     const goal = savingsGoals.find((currentGoal) => currentGoal.id === goalId);
 
     if (!goal) {
@@ -27,6 +101,17 @@ function SavingsPage() {
 
     if (!confirmed) {
       return;
+    }
+
+    setSyncError("");
+
+    if (storageMode === "supabase") {
+      try {
+        await deleteSupabaseSavingsGoal(goalId);
+      } catch (error) {
+        setSyncError(error.message);
+        return;
+      }
     }
 
     setSavingsGoals((currentGoals) =>
@@ -66,15 +151,31 @@ function SavingsPage() {
             <p className="mt-2 text-2xl font-black">{totalProgress.progress}%</p>
           </div>
         </div>
+
+        <div className="mt-5 rounded-2xl border border-white/10 bg-slate-900/60 p-4 text-sm text-slate-300">
+          <p>{syncStatus}</p>
+          {syncError ? (
+            <p className="mt-2 text-rose-300">Sync issue: {syncError}</p>
+          ) : null}
+        </div>
       </section>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
-        <SavingsGoalForm onAddGoal={handleAddGoal} />
-        <SavingsGoalList
-          goals={savingsGoals}
-          onDeleteGoal={handleDeleteGoal}
-        />
-      </div>
+      {requiresSignIn ? (
+        <div className="mt-6">
+          <ProtectedFeaturePrompt
+            featureName="savings goals"
+            onGoToAccount={() => onPageChange("auth")}
+          />
+        </div>
+      ) : (
+        <div className="mt-6 grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
+          <SavingsGoalForm onAddGoal={handleAddGoal} />
+          <SavingsGoalList
+            goals={savingsGoals}
+            onDeleteGoal={handleDeleteGoal}
+          />
+        </div>
+      )}
     </main>
   );
 }
