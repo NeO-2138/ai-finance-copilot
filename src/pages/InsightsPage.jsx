@@ -1,10 +1,6 @@
 import { lazy, Suspense } from "react";
 import AiInsightPreview from "../components/insights/AiInsightPreview";
-import {
-  budgetCategories as initialBudgetCategories,
-  recentTransactions,
-} from "../data/dashboardData";
-import useLocalStorageState from "../hooks/useLocalStorageState";
+import useLiveFinanceData from "../hooks/useLiveFinanceData";
 import {
   createBudgetActualData,
   createIncomeExpenseData,
@@ -36,15 +32,9 @@ function ChartSkeleton() {
   );
 }
 
-function InsightsPage({ onPageChange }) {
-  const [transactions] = useLocalStorageState(
-    "budget-buddy-transactions",
-    recentTransactions,
-  );
-  const [budgetCategories] = useLocalStorageState(
-    "budget-buddy-budget-categories",
-    initialBudgetCategories,
-  );
+function InsightsPage({ authSession, onPageChange }) {
+  const { budgetCategories, syncError, syncStatus, transactions } =
+    useLiveFinanceData(authSession?.user?.id);
 
   const spendingByCategoryData = createSpendingByCategoryData(transactions);
   const incomeExpenseData = createIncomeExpenseData(transactions);
@@ -76,6 +66,12 @@ function InsightsPage({ onPageChange }) {
           >
             Chat with BudgetBuddyAI
           </button>
+        </div>
+        <div className="mt-5 rounded-2xl border border-white/10 bg-slate-900/60 p-4 text-sm text-slate-300">
+          <p>{syncStatus}</p>
+          {syncError ? (
+            <p className="mt-2 text-rose-300">Sync issue: {syncError}</p>
+          ) : null}
         </div>
       </section>
 
