@@ -1,0 +1,65 @@
+name: Deploy backend
+
+# Builds the backend Docker image on GitHub's runner (not Azure ACR
+# Tasks - that's blocked on the Azure for Students subscription tier),
+# pushes it to Azure Container Registry, then points the Container App
+# at the new image. Uses a plain service-principal client secret for
+# Azure login rather than OIDC federated credentials, since the OIDC
+# path failed twice via the Azure Portal's own Continuous Deployment
+# setup (AADSTS700213). See backend/README.md for the one-time setup
+# of the required secrets.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/deploy-backend.yml"
+  workflow_dispatch:
+
+env:
+  ACR_NAME: ${{ vars.ACR_NAME || 'budgetbuddy' }}
+  RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'budget-buddy-rg' }}
+  CONTAINER_APP_NAME: ${{ vars.AZURE_CONTAINERAPP_NAME || 'budget-buddy-api' }}
+
+jobs:
+  deploy:
+    name: Build, push, and deploy backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to Azure Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.ACR_NAME }}.azurecr.io
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/Dockerfile
+          push: true
+          tags: |
+            ${{ env.ACR_NAME }}.azurecr.io/budget-buddy-api:${{ github.sha }}
+            ${{ env.ACR_NAME }}.azurecr.io/budget-buddy-api:latest
+
+      - name: Log in to Azure
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Deploy new image to Container App
+        uses: azure/CLI@v2
+        with:
+          inlineScript: |
+            az containerapp update \
+              --name ${{ env.CONTAINER_APP_NAME }} \
+              --resource-group ${{ env.RESOURCE_GROUP }} \
+              --image ${{ env.ACR_NAME }}.azurecr.io/budget-buddy-api:${{ github.sha }}
+
+      - name: Log out of Azure
+        if: always()
+        run: az logout

@@ -194,3 +194,72 @@ Other options if you'd rather not use Azure Container Apps: Azure App
 Service (deploys from source instead of the `Dockerfile` directly, more
 manual Python runtime config), or Railway (connects straight to the
 GitHub repo and builds the same `Dockerfile` automatically on push).
+
+## Deployment - automated redeploys (GitHub Actions)
+
+`.github/workflows/deploy-backend.yml` rebuilds and redeploys the
+backend automatically on every push to `main` that touches `backend/`.
+It builds the image on GitHub's own runner (Azure ACR Tasks - i.e.
+building the image *inside* Azure - is blocked on the Azure for
+Students subscription tier), pushes it to Azure Container Registry,
+then updates the Container App to that image. It authenticates to
+Azure with a plain service-principal client secret rather than OIDC,
+since the OIDC federated-credential path in the Azure Portal's own
+Continuous Deployment setup failed twice with `AADSTS700213`.
+
+One-time setup, from a machine with the Azure CLI installed:
+
+1. Get your subscription ID and confirm the resource group name:
+
+   ```bash
+   az account show --query id -o tsv
+   az group list -o table
+   ```
+
+2. Create a service principal scoped to just the backend's resource
+   group (replace `<SUBSCRIPTION_ID>` and adjust the resource group
+   name if yours differs from `budget-buddy-rg`):
+
+   ```bash
+   az ad sp create-for-rbac \
+     --name "budget-buddy-deploy" \
+     --role contributor \
+     --scopes /subscriptions/<SUBSCRIPTION_ID>/resourceGroups/budget-buddy-rg
+   ```
+
+   This prints `appId`, `password`, and `tenant`. Build this JSON from
+   those three values plus your subscription ID:
+
+   ```json
+   {
+     "clientId": "<appId>",
+     "clientSecret": "<password>",
+     "subscriptionId": "<SUBSCRIPTION_ID>",
+     "tenantId": "<tenant>"
+   }
+   ```
+
+3. Get the ACR admin credentials (Admin User must be enabled on the
+   registry - Settings -> Access keys in the Portal):
+
+   ```bash
+   az acr credential show --name budgetbuddy
+   ```
+
+4. In the GitHub repo, go to Settings -> Secrets and variables ->
+   Actions and add:
+
+   - Secret `AZURE_CREDENTIALS` - the JSON object from step 2.
+   - Secret `ACR_USERNAME` - `username` from step 3.
+   - Secret `ACR_PASSWORD` - one of the `passwords[].value` from step 3.
+
+5. Only if your actual resource names differ from the workflow's
+   defaults (`budgetbuddy` registry, `budget-buddy-rg` resource group,
+   `budget-buddy-api` container app), add matching repo **Variables**
+   (same Settings page, Variables tab) named `ACR_NAME`,
+   `AZURE_RESOURCE_GROUP`, and `AZURE_CONTAINERAPP_NAME`.
+
+After that, pushing backend changes to `main` redeploys automatically -
+check the Actions tab for progress. The old manual sequence (`docker
+build` + `docker push` + `az containerapp update --image`, see the CLI
+walkthrough above) still works as a fallback.
